@@ -20,7 +20,7 @@ try{
  const client=new Client({name:'folio-package-smoke',version:'1.0.0'});
  try{
   await client.connect(new StdioClientTransport({command:process.execPath,args:[path.join(root,'node_modules/@shhh-studio/folio/bin/folio.mjs'),'mcp','--root',root,'--read-only'],stderr:'pipe'}));
-  const {tools}=await client.listTools();if(tools.length!==5)throw Error('Installed MCP tool discovery failed');
+  const {tools}=await client.listTools();if(tools.length!==6||!tools.some(tool=>tool.name==='folio_get_design'))throw Error('Installed MCP tool discovery failed');
   const page=await client.callTool({name:'folio_read_page',arguments:{slug:'home'}});if(page.isError)throw Error('Installed MCP page read failed');
  }finally{await client.close()}
  console.log('Packed package: fresh installation, neutral build, starter generation and MCP handshake passed.');

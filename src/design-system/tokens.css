@@ -1,5 +1,67 @@
+/* Hallmark · public design tokens · editorial · v2.0.0 */
+:root {
+  --gazette-paper:#f6f2f5;
+  --gazette-tile:#eee7ef;
+  --gazette-ink:#34223a;
+  --gazette-muted:#6c526e;
+  --gazette-blue:#50334d;
+  --gazette-salmon:#e6cedd;
+  --gazette-yellow:#e6e6cf;
+  --gazette-indigo:#373651;
+  --gazette-orange:#d68b70;
+  --aperture-paper:#eff0eb;
+  --aperture-tile:#e4e7df;
+  --aperture-ink:#1d2420;
+  --aperture-muted:#515954;
+  --aperture-blue:#27443d;
+  --aperture-salmon:#d3cabc;
+  --aperture-yellow:#d6dac7;
+  --aperture-indigo:#25333b;
+  --aperture-orange:#c89373;
+  --fieldwork-paper:#f5f4ec;
+  --fieldwork-tile:#e5e9dc;
+  --fieldwork-ink:#1f2b20;
+  --fieldwork-muted:#52604e;
+  --fieldwork-blue:#263e2e;
+  --fieldwork-salmon:#eac9b5;
+  --fieldwork-yellow:#dce5bc;
+  --fieldwork-indigo:#333855;
+  --fieldwork-orange:#d89570;
+  --gazette-theme-dark:#231e28;
+  --gazette-theme-dark-ink:#f5edf6;
+  --gazette-theme-dark-muted:#c5b4ca;
+  --aperture-theme-dark:#191e1c;
+  --aperture-theme-dark-ink:#ebefec;
+  --aperture-theme-dark-muted:#b9c5be;
+  --fieldwork-theme-dark:#1e241b;
+  --fieldwork-theme-dark-ink:#f0f3e5;
+  --fieldwork-theme-dark-muted:#bdc7b6;
+  --neutral-theme-dark:#16191e;
+  --neutral-theme-dark-ink:#f5f6f7;
+  --neutral-theme-dark-muted:#b5bdc8;
+  --neutral-paper:#ffffff;
+  --neutral-tile:#f1f3f5;
+  --neutral-ink:#17191c;
+  --neutral-muted:#555d68;
+  --neutral-blue:#334155;
+  --neutral-salmon:#e2e8f0;
+  --neutral-yellow:#f1f5f9;
+  --neutral-indigo:#252a38;
+  --neutral-orange:#d7dde5;
+  --neutral-dark-paper:#16191e;
+  --neutral-dark-ink:#f5f6f7;
+  --neutral-dark-tile:#252b34;
+  --neutral-dark-muted:#b5bdc8;
+}
 /* Public API: override these variables on .paper or a wrapper to inherit the system. */
 .paper {
+  --paper90-dark:#20201e; --paper90-dark-ink:#f6f1e7; --paper90-dark-muted:#c8c0b3;
+  --fixed-ink:#1b1a17; --fixed-paper:#fff8ee; --code-surface:#8888880d;
+  --body-font:var(--mono); --label-font:var(--body-font); --line:color-mix(in srgb,var(--ink) 24%,transparent);
+  --display-weight:700; --article-display:var(--label-font);
+  --copy-gap:clamp(12px,1.8cqw,24px); --head-gap:clamp(24px,3.2cqw,48px);
+  --action-gap:clamp(16px,2.4cqw,28px); --rail-gap:clamp(12px,2.4cqw,32px);
+  --hero-pad:clamp(32px,5.5cqw,80px);
   --paper:#f6f1e7; --tile:#ece6d8; --ink:#1b1a17; --muted:#625c51;
   --blue:#3d62a8; --salmon:#e1907d; --yellow:#e8bb4a;
   /* Special-use inks: overlaps and exceptional accents, never default surfaces. */
@@ -11,5 +73,5 @@
   --gap:clamp(24px,4cqw,64px); --grain:url('/folio-assets/grain.png');
   color-scheme:light;
 }
-.paper[data-theme=dark] {--paper:#20201e;--tile:#2d2b27;--ink:#f6f1e7;--muted:#c8c0b3;color-scheme:dark;}
-@media(prefers-color-scheme:dark){.paper[data-theme=auto]{--paper:#20201e;--tile:#2d2b27;--ink:#f6f1e7;--muted:#c8c0b3;color-scheme:dark;}}
+.paper[data-theme=dark] {--paper:var(--paper90-dark);--tile:#2d2b27;--ink:var(--paper90-dark-ink);--muted:var(--paper90-dark-muted);color-scheme:dark;}
+@media(prefers-color-scheme:dark){.paper[data-theme=auto]{--paper:var(--paper90-dark);--tile:#2d2b27;--ink:var(--paper90-dark-ink);--muted:var(--paper90-dark-muted);color-scheme:dark;}}

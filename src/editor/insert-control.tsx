@@ -1,3 +1,46 @@
-export type InsertType='Article'|'Section'|'Cards'|'Photo'|'Links';
-export function InsertControl({index,open,onToggle}:{index:number;open:boolean;onToggle:()=>void}){return <div className={'insert-boundary '+(open?'is-open':'')}><button className="insert-trigger" aria-label={'Ajouter une section à la position '+(index+1)} aria-expanded={open} onClick={onToggle}>+</button></div>}
-export function SectionPicker({onInsert}:{onInsert:(type:InsertType)=>void}){return <div className="section-picker">{([{type:'Article',title:'Article',description:'Un document Markdown, des paragraphes et des photos.'},{type:'Section',title:'Texte & visuel',description:'Un texte accompagné d’une photo ou d’un motif.'},{type:'Cards',title:'Cartes',description:'Une collection de projets ou de notes.'},{type:'Photo',title:'Photographie',description:'Une image et sa légende.'},{type:'Links',title:'Liens',description:'Une liste de destinations.'}] as const).map(item=><button type="button" key={item.type} onClick={()=>onInsert(item.type)}><span className={'picker-preview picker-'+item.type} aria-hidden="true">{item.type==='Cards'?<><i/><i/><i/></>:item.type==='Photo'?<svg width="32" height="24" viewBox="0 0 32 24" fill="none" stroke="currentColor"><rect x="1" y="1" width="30" height="22" rx="1"/><path d="m2 20 8-8 6 5 5-9 10 12"/><circle cx="10" cy="7" r="2"/></svg>:item.type==='Links'?<><b>↗</b><i/><i/></>:<><i/><i/><em/></>}</span><span><strong>{item.title}</strong><small>{item.description}</small></span><span className="picker-plus" aria-hidden="true">+</span></button>)}</div>}
+import {Button, IconButton} from '@chakra-ui/react';
+import {PropertyInput} from './property-field';
+import {useState} from 'react';
+import {sectionCategories,sectionLibrary,sectionPresetIds,type SectionPresetId} from '../design-system/library';
+import {templatePage} from '../design-system/templates';
+import type {DesignSettings,DesignTheme} from '../design-system/design';
+import {SectionPreview} from './section-preview';
+
+export function InsertControl({index,open,onToggle}:{index:number;open:boolean;onToggle:()=>void}) {
+  return <div className={'insert-boundary '+(open?'is-open':'')}>
+    <IconButton size="xs" variant="outline" bg="bg.panel" rounded="full" className="insert-trigger" aria-label={'Ajouter une section à la position '+(index+1)} aria-expanded={open} onClick={onToggle}>+</IconButton>
+  </div>;
+}
+
+export function SectionPicker({onInsert,theme,appearance,settings}:{
+  onInsert:(preset:SectionPresetId)=>void;theme:DesignTheme;appearance:string;settings?:DesignSettings;
+}) {
+  const [category,setCategory]=useState<string>('All');
+  const [search,setSearch]=useState('');
+  const query=search.trim().toLowerCase();
+  const results=sectionPresetIds.filter(id=>{
+    const item=sectionLibrary[id];
+    return (category==='All'||item.category===category) &&
+      (item.name+' '+id+' '+item.category+(id==='gallery'?' galerie':'')).toLowerCase().includes(query);
+  });
+  const root=templatePage(theme).root;
+  return <div className="section-library">
+    <PropertyInput label="Rechercher une section" type="search" placeholder="Photo, article, services…" value={search} onChange={e=>setSearch(e.target.value)}/>
+    <div className="library-filters" role="group" aria-label="Catégories de sections">
+      {['All',...sectionCategories].map(name=><Button size="xs" variant={name===category?'subtle':'ghost'} key={name} type="button" aria-pressed={name===category}
+        onClick={()=>setCategory(name)}>{({All:'Toutes',Text:'Textes',Images:'Images',Collections:'Collections',Contact:'Contact'}[name]??name)}</Button>)}
+    </div>
+    {results.length===0 && <p className="library-empty" role="status">Aucune section trouvée.</p>}
+    <div className="library-grid">
+      {results.map(id=>{
+        const {name,block}=sectionLibrary[id];
+        return <div className="library-item" key={id}>
+          <SectionPreview data={{root,content:[block]}} theme={theme} appearance={appearance} settings={settings}/>
+          <Button size="sm" variant="ghost" type="button" className="library-select" onClick={()=>onInsert(id)}>
+            <span>{name}</span><span aria-hidden="true">+</span>
+          </Button>
+        </div>;
+      })}
+    </div>
+  </div>;
+}

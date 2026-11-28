@@ -4,7 +4,10 @@ storybook-static/
 *.tgz
 .netlify/
 .DS_Store
+.env
 *.log
 **/.history/
 **/.archive/
 examples/*/dist/
+
+**/design.json.lock

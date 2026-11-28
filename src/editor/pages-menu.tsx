@@ -1,8 +1,60 @@
+import {Button, Flex, IconButton, Text} from '@chakra-ui/react';
 import {useState} from 'react';
+import {designThemes, themeNames, type DesignTheme} from '../design-system/design';
 import {pageAddress} from './page-address';
+import {PropertyInput} from './property-field';
+import {PropertySelect} from './property-select';
 import './pages-menu.css';
-export type EditorPage={slug:string;title:string};
-export function PagesMenu({pages,current,creating=false,error='',onCreate,onNavigate,onDelete}:{pages:EditorPage[];current:string;creating?:boolean;error?:string;onCreate:(title:string,slug:string)=>void;onNavigate:(slug:string)=>void;onDelete?:(slug:string)=>void}){
- const [mode,setMode]=useState<'list'|'create'>('list'),[title,setTitle]=useState(''),[address,setAddress]=useState('');
- return <div className="editor-pages"><header><span>{mode==='list'?'Pages':'Nouvelle page'}</span>{mode==='list'?<button type="button" className="editor-icon" title="Créer une page" aria-label="Créer une page" onClick={()=>setMode('create')}>+</button>:<button type="button" className="editor-icon" aria-label="Retour aux pages" onClick={()=>setMode('list')}>←</button>}</header>{mode==='list'?<>{error&&<p className="page-error page-list-error" role="alert">{error}</p>}<nav aria-label="Pages du site">{pages.map(page=><div key={page.slug} className="editor-page-entry"><button type="button" className="editor-page-row" aria-current={page.slug===current?'page':undefined} onClick={()=>onNavigate(page.slug)}><svg width="15" height="17" viewBox="0 0 20 22" fill="none" stroke="currentColor" strokeWidth="1.3" aria-hidden="true"><path d="M4 2h8l4 4v14H4zM12 2v5h4M7 11h6M7 15h6"/></svg><span><strong>{page.title}</strong><small>{page.slug==='home'?'/':'/'+page.slug+'/'}</small></span>{page.slug===current&&<span className="page-current" aria-label="Page actuelle">•</span>}</button>{page.slug!=='home'&&onDelete&&<button type="button" className="editor-icon page-delete" aria-label={'Supprimer '+page.title} title="Supprimer (récupérable)" onClick={()=>onDelete(page.slug)}>×</button>}</div>)}</nav></>:<form onSubmit={e=>{e.preventDefault();onCreate(title,pageAddress(address||title))}}><label>Nom de la page<input autoFocus required value={title} placeholder="À propos" onChange={e=>setTitle(e.target.value)} disabled={creating}/></label><label>Adresse<div className="page-address-field"><span>/</span><input aria-label="Adresse" value={address} placeholder={pageAddress(title)||'a-propos'} onChange={e=>setAddress(e.target.value)} disabled={creating}/></div></label><p className="page-hint">{pageAddress(address||title)?'/'+pageAddress(address||title)+'/':'L’adresse est créée à partir du nom.'}</p>{error&&<p className="page-error" role="alert">{error}</p>}<button className="editor-primary" type="submit" disabled={!title.trim()||!pageAddress(address||title)||creating}>{creating?'Création…':'Créer la page'}</button></form>}</div>
+
+export type EditorPage = {slug: string; title: string};
+
+export function PagesMenu({pages, current, loading = false, creating = false, error = '', onCreate, onNavigate, onDelete}: {
+  pages: EditorPage[]; current: string; loading?: boolean; creating?: boolean; error?: string;
+  onCreate: (title: string, slug: string, template?: DesignTheme) => void;
+  onNavigate: (slug: string) => void;
+  onDelete?: (slug: string) => void;
+}) {
+  const [mode, setMode] = useState<'list' | 'create'>('list');
+  const [title, setTitle] = useState('');
+  const [address, setAddress] = useState('');
+  const [template, setTemplate] = useState<DesignTheme | ''>('');
+  const slug = pageAddress(address || title);
+
+  return <div className="editor-pages">
+    <Flex as="header" align="center" justify="space-between" px="3" py="2" borderBottomWidth="1px" borderColor="border.subtle">
+      <Text fontWeight="semibold">{mode === 'list' ? 'Pages' : 'Nouvelle page'}</Text>
+      {mode === 'list' ?
+        <IconButton size="2xs" variant="ghost" title="Créer une page" aria-label="Créer une page" onClick={() => setMode('create')}>+</IconButton> :
+        <IconButton size="2xs" variant="ghost" aria-label="Retour aux pages" onClick={() => setMode('list')}>←</IconButton>}
+    </Flex>
+    {mode === 'list' ? <>
+      {error && <Text mx="3" mt="2" color="fg.error" role="alert">{error}</Text>}
+      {loading && <Text p="3" color="fg.muted" role="status">Chargement des pages…</Text>}
+      {!loading && !pages.length && !error && <Text p="3" color="fg.muted">Aucune page.</Text>}
+      <nav aria-label="Pages du site">
+        {pages.map(page => <Flex className="editor-page-entry" key={page.slug} align="center" minW="0" gap="1" px="1.5">
+          <Button size="sm" h="auto" py="2" variant={page.slug === current ? 'subtle' : 'ghost'}
+            className="editor-page-row" aria-current={page.slug === current ? 'page' : undefined} onClick={() => onNavigate(page.slug)}>
+            <svg width="15" height="17" viewBox="0 0 20 22" fill="none" stroke="currentColor" strokeWidth="1.3" aria-hidden="true">
+              <path d="M4 2h8l4 4v14H4zM12 2v5h4M7 11h6M7 15h6"/>
+            </svg>
+            <span><strong>{page.title}</strong><small>{page.slug === 'home' ? '/' : '/' + page.slug + '/'}</small></span>
+          </Button>
+          {page.slug !== 'home' && onDelete && <IconButton size="2xs" variant="ghost" aria-label={'Supprimer ' + page.title}
+            title="Supprimer (récupérable)" onClick={() => onDelete(page.slug)}>×</IconButton>}
+        </Flex>)}
+      </nav>
+    </> : <form onSubmit={event => {event.preventDefault(); onCreate(title, slug, template || undefined);}}>
+      <PropertyInput label="Nom de la page" autoFocus required value={title} placeholder="À propos"
+        onChange={event => setTitle(event.target.value)} disabled={creating}/>
+      <PropertyInput label="Adresse" value={address} placeholder={pageAddress(title) || 'a-propos'}
+        onChange={event => setAddress(event.target.value)} disabled={creating}/>
+      <PropertySelect label="Modèle" value={template || 'simple'} disabled={creating}
+        options={[{value: 'simple', label: 'Page simple'}, ...designThemes.map(value => ({value, label: themeNames[value]}))]}
+        onChange={value => setTemplate(value === 'simple' ? '' : value as DesignTheme)}/>
+      <Text color="fg.muted" textStyle="xs">{slug ? '/' + slug + '/' : 'L’adresse est créée à partir du nom.'}</Text>
+      {error && <Text color="fg.error" textStyle="sm" role="alert">{error}</Text>}
+      <Button type="submit" size="sm" loading={creating} disabled={!title.trim() || !slug}>Créer la page</Button>
+    </form>}
+  </div>;
 }

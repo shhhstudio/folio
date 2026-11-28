@@ -1,6 +1,52 @@
-import {useId} from 'react';
-const names:Record<string,string>={neutral:'Neutral',paper90:'Paper90',paper:'Papier',blue:'Bleu',salmon:'Saumon',yellow:'Jaune',indigo:'Indigo · extra',orange:'Orange · extra',none:'None',discs:'Color shapes',scribble:'Line',image:'Photography',compact:'Compact',normal:'Normal',airy:'Aéré'};
-const inks:Record<string,string>={paper:'#f6f1e7',blue:'#3d62a8',salmon:'#e1907d',yellow:'#e8bb4a',indigo:'#363752',orange:'#cd6a24'};
-export function PropertySelect({label,value,values,onChange,color=false}:{label:string;value:string;values:string[];onChange:(value:string)=>void;color?:boolean}){
- const id=useId();return <div className="property-select"><label htmlFor={id}>{label}</label><div className={'select-shell '+(color?'has-swatch':'')}>{color&&<span className="select-ink" style={{background:inks[value]}}/>}<select id={id} value={value} onChange={e=>onChange(e.target.value)}>{values.map(v=><option key={v} value={v}>{names[v]||v}</option>)}</select><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true"><path d="m8 9 4 4 4-4"/></svg></div></div>
+import {Box, Flex, Select, createListCollection} from '@chakra-ui/react';
+import {fontNames, themeNames} from '../design-system/design';
+import {EditorPortal} from './editor-provider';
+
+const names: Record<string, string> = {
+  ...fontNames, ...themeNames, theme: 'Par défaut', standard: 'Standard', statement: 'Déclaration',
+  quote: 'Citation', cta: 'Invitation', masthead: 'Masthead', billboard: 'Grande photo', split: 'Texte / visuel',
+  grid: 'Grille', feature: 'Article à la une', list: 'Liste', gallery: 'Galerie', steps: 'Étapes', accordion: 'Questions / réponses',
+  none: 'None', discs: 'Color shapes', scribble: 'Line', image: 'Photography', compact: 'Compact', normal: 'Normal', airy: 'Aéré',
+};
+type Option = {value: string; label: string; swatch?: string};
+
+export function PropertySelect({label, value, values, options, onChange, disabled}: {
+  label: string;
+  value: string;
+  values?: readonly string[];
+  options?: Option[];
+  onChange: (value: string) => void;
+  disabled?: boolean;
+}) {
+  const collection = createListCollection<Option>({items: options ?? (values ?? []).map(value => ({value, label: names[value] ?? value}))});
+  const selected = collection.find(value);
+
+  function swatch(color?: string) {
+    return color && <Box aria-hidden="true" w="3.5" h="3.5" flexShrink={0} bg={color} borderWidth="1px" borderColor="border" rounded="sm"/>;
+  }
+
+  return <Select.Root size="sm" gap="1.5" minW="0" collection={collection} value={[value]} disabled={disabled}
+    onValueChange={({value: [next]}) => {if (next !== undefined) onChange(next);}}
+    positioning={{strategy: 'fixed', sameWidth: true}}>
+    <Select.Label>{label}</Select.Label>
+    <Select.Control>
+      <Select.Trigger gap="2" justifyContent="flex-start">
+        {swatch(selected?.swatch)}
+        <Select.ValueText flex="1" minW="0" maxW="none"/>
+        <Select.Indicator/>
+      </Select.Trigger>
+    </Select.Control>
+    <EditorPortal>
+      <Select.Positioner>
+        <Select.Content maxH="56" borderWidth="1px" borderColor="border">
+          {collection.items.map(option => <Select.Item key={option.value} item={option}>
+            <Flex align="center" gap="2" minW="0">
+              {swatch(option.swatch)}<Select.ItemText truncate>{option.label}</Select.ItemText>
+            </Flex>
+            <Select.ItemIndicator/>
+          </Select.Item>)}
+        </Select.Content>
+      </Select.Positioner>
+    </EditorPortal>
+  </Select.Root>;
 }

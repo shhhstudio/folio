@@ -28,19 +28,34 @@ The package is distributed through versioned, public GitHub release tarballs. It
 
 Folio ships a local MCP server: `folio mcp --root /absolute/path/to/site`. Agents can read/edit pages, compose sections, select themes and build using the same content store as the editor. Add `--read-only` for inspection without write tools. See [connection examples and the tool list](docs/mcp.md). The server never commits, pushes or publishes.
 
-## Two themes, one content format
+## Templates and sections
 
-**Neutral** is the default: white space, system typography and restrained colors. **Paper90** adds textured paper, tighter grotesque type, monospace text, blue/salmon/yellow inks and overlapping shapes. Indigo and orange are reserved for exceptional accents.
+| Template | Starting point |
+| --- | --- |
+| **Neutral** | Unadorned personal site with space for work and contact |
+| **Paper90** | Printed grain, bold type and three overlapping inks |
+| **Gazette** | Editorial journal, with a serif masthead, a lead story and a writing index |
+| **Aperture** | Photography portfolio, with a wide opening image and a gallery |
+| **Fieldwork** | Freelance practice, with a split introduction, services, process and contact |
 
-Choose `"theme": "neutral"` or `"theme": "paper90"` in `folio.config.json`. A page can override this in **Page / Header → Design theme**. Appearance (Light / Dark / System) is a separate setting. Switching themes preserves the page's content, photographs and sections.
+Use **Pages → + → Modèle** to start a draft with that template’s sections and sample content. On an existing page, **Design → Modèles** changes the visual theme while preserving the section composition and content. The project default is the `theme` value in `folio.config.json`. Light, dark and system appearance are page settings.
 
-All sections offer **Line / Color shapes / Photography / None**. Card items have the same choice. Photos inside an article remain part of its Markdown document.
+Use **Design → Styles** to adjust the named palette roles and their light and dark values, heading and body fonts, heading scale, vertical spacing, width, corners and grain. The preview updates as you edit. **Enregistrer le design** writes the overrides to `content/design.json`, which applies to every page using that template in this project. Commit that file with the site content. Section color choices show palette names and swatches in the active appearance. Renaming a role preserves the sections that use it, and custom tones get automatic contrasting text. Use the main **Enregistrer** button to save the current page’s template choice, appearance and content.
+
+The **+ between sections** opens the visual library. Browse or search the 17 compositions across text, photos, collections and contact. Each preview uses the current page’s design. After inserting, the properties panel can change composition, width, spacing, color, and the illustration. Text is editable on the page. Click a photo to replace it or update the alternative text.
+
+In Storybook, **Themes → Templates** shows the five starting pages and the full library. **Editor → Design** and **Editor → Contrôles → Insertion** demonstrate the live controls.
+
+To compare the five templates on identical content, run `npm run build` and `node scripts/compare.mjs /absolute/path/to/new-comparison-folder` from the Folio repository. The output includes an index and five standalone static sites, each with a hero and all 17 library sections. The local editor also serves each specimen at `/folio-preview/<theme>/compare/`.
+
+On a visitor page, the header uses the configured navigation. At small widths it folds into a native Menu disclosure, and the footer repeats the same destinations as a site map. Edit navigation once in the page inspector. The local editor has its own `/edit/` address.
 
 ## A site contains content, not a copy of the builder
 
 ```text
 folio.config.json       # site identity, canonical URL, theme and local port
 content/home.json       # homepage
+content/design.json     # optional shared design overrides
 content/pages/*.json    # additional pages
 public/                 # images, favicon and other published files
 package.json            # versioned Folio dependency

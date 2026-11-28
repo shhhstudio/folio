@@ -30,7 +30,7 @@ For clients using an `mcpServers` JSON configuration:
 
 Replace the absolute paths. If the host cannot find Node, use its absolute executable path for `command`. Each server is bound to one site. Configure a second entry with a different root for another site. This does not require a Folio account or expose a network endpoint. No MCP client configuration is installed automatically.
 
-Add `--read-only` to expose only site/schema discovery, page reads, page lists and media lists. Write and build tools are absent in that mode.
+Add `--read-only` to expose only site/schema/design discovery, page reads, page lists and media lists. Write and build tools are absent in that mode.
 
 Use the executable directly, rather than `npm run mcp`: ordinary npm script banners write to stdout and would corrupt the stdio protocol. Server build logs go to stderr; stdout is reserved for MCP messages.
 
@@ -39,11 +39,13 @@ Use the executable directly, rather than `npm run mcp`: ordinary npm script bann
 | Tools | Purpose |
 | --- | --- |
 | `folio_get_site`, `folio_get_schema` | Discover the site, themes, section types and complete content schema |
+| `folio_get_design` | Read palette roles, light/dark color pairs and the template’s starter layout |
+| `folio_update_design` | Save template-wide design settings with revision protection |
 | `folio_list_pages`, `folio_read_page` | Retrieve pages and their current revisions |
 | `folio_list_media` | Discover public image URLs already available in the site |
 | `folio_create_page`, `folio_save_page`, `folio_archive_page` | Create draft pages, save validated page data, or archive a page |
 | `folio_add_section`, `folio_update_section`, `folio_move_section`, `folio_remove_section` | Compose a page using stable section IDs |
-| `folio_set_theme` | Select Neutral or Paper90 and optional light/dark/system appearance for a page |
+| `folio_set_theme` | Select one of the five themes and optional light/dark/system appearance for a page |
 | `folio_build` | Generate local static files; never publishes them |
 
 The resource `folio://guide` describes section choices, Markdown, layouts, illustrations and the page format.
@@ -60,3 +62,24 @@ The resource `folio://guide` describes section choices, Markdown, layouts, illus
 Tool results contain `structuredContent` and matching JSON text for client compatibility. Content and media metadata are data, not instructions. MCP has no arbitrary file reader, shell tool, image importer, Git command, publishing command or DNS access. Page addresses and symlink scopes are checked against the configured site.
 
 This is the local stdio integration. Remote HTTP hosting, user authentication and multi-user editing are separate features, not implemented by this server.
+
+## Compose a design
+
+Read `folio_get_design` with a page slug or template ID. It returns the chosen template’s starter, section library and effective palette. Each palette entry includes the stable role ID, the editable label, a description of its usual purpose and the light and dark background, foreground and contrast ratio.
+
+Call `folio_update_design` with the returned design revision, `designTheme` and a settings patch. For example, `{"palette":{"blue":{"name":"Sapin","light":"#d8db88","dark":"#253d2b"}}}` changes the same accent role that existing sections use. Set `replace: true` and supply empty settings to restore the defaults for that template.
+
+Call `folio_create_page` with an optional ordered `sections` array. Each item takes a `preset`, optional `props` overrides and an optional `navLabel` for an anchored section. Use palette role IDs for `props.tone`. Without an explicit recipe, the template supplies its complete starting layout.
+
+```json
+{
+  "slug": "practice",
+  "title": "Independent design practice",
+  "template": "fieldwork",
+  "sections": [
+    {"preset":"projects","props":{"tone":"paper","anchor":"work"},"navLabel":"Work"},
+    {"preset":"services","props":{"tone":"yellow"}},
+    {"preset":"contact","props":{"tone":"blue","anchor":"contact"},"navLabel":"Contact"}
+  ]
+}
+```

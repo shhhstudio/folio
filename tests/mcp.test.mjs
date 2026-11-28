@@ -20,14 +20,14 @@ async function session(fn,{readOnly=false}={}){
  }finally{await client?.close();await rm(root,{recursive:true,force:true})}
 }
 test('packaged CLI speaks MCP over stdio and exposes schema, guide and site media',async()=>session(async({client,call})=>{
- const {tools}=await client.listTools();assert.equal(tools.length,14);assert.ok(tools.find(t=>t.name==='folio_save_page').inputSchema.properties.revision);
+ const {tools}=await client.listTools();assert.equal(tools.length,16);assert.ok(tools.find(t=>t.name==='folio_save_page').inputSchema.properties.revision);
  assert.ok(tools.find(t=>t.name==='folio_read_page').annotations.readOnlyHint);
  const site=await call('folio_get_site');assert.equal(site.defaultTheme,'neutral');assert.equal(site.readOnly,false);
  const schema=await call('folio_get_schema');assert.equal(schema.schema.type,'object');
  const pages=await call('folio_list_pages');assert.equal(pages.pages.length,1);
  const media=await call('folio_list_media');assert.ok(media.media.some(m=>m.url==='/media/example.svg'));
  const {resources}=await client.listResources();assert.ok(resources.some(r=>r.uri==='folio://guide'));
- const guide=await client.readResource({uri:'folio://guide'});assert.deepEqual(JSON.parse(guide.contents[0].text).themes,['neutral','paper90']);
+ const guide=await client.readResource({uri:'folio://guide'});assert.deepEqual(JSON.parse(guide.contents[0].text).themes,['neutral','paper90','gazette','aperture','fieldwork']);
 }));
 test('MCP edits sections, Markdown and themes with history and conflict protection',async()=>session(async({root,client,call,stderr})=>{
  const initial=await call('folio_read_page');
@@ -65,8 +65,45 @@ test('MCP creates and archives draft pages, rejects unsafe writes and path escap
 }));
 test('read-only MCP sessions expose no tools that mutate files',async()=>session(async({client,call,root})=>{
  const before=await readFile(path.join(root,'content/home.json'),'utf8');
- const {tools}=await client.listTools();assert.equal(tools.length,5);assert.ok(tools.every(t=>t.annotations.readOnlyHint));
+ const {tools}=await client.listTools();assert.equal(tools.length,6);assert.ok(tools.every(t=>t.annotations.readOnlyHint));
  assert.equal((await call('folio_get_site')).readOnly,true);
  await assert.rejects(client.callTool({name:'folio_build',arguments:{}}));
  assert.equal(await readFile(path.join(root,'content/home.json'),'utf8'),before);
 },{readOnly:true}));
+
+test('MCP composes a draft using the shared palette and guards against stale writes',async()=>session(async({root,client,call})=>{
+ const original=await call('folio_get_design',{designTheme:'fieldwork'});
+ assert.equal(original.palette.length,6);
+ assert.ok(original.sections.some(({preset})=>preset==='projects'));
+ await call('folio_update_design',{designTheme:'fieldwork',revision:original.revision,settings:{
+  palette:{blue:{name:'Olive',light:'#d8db88',dark:'#253d2b'}},radius:16,
+ }});
+ const second=await client.callTool({name:'folio_update_design',arguments:{designTheme:'fieldwork',revision:original.revision,settings:{spacing:120}}});
+ assert.equal(second.isError,true);
+ assert.match(second.content[0].text,/CONFLICT/);
+ const edited=await call('folio_get_design',{designTheme:'fieldwork'});
+ const accent=edited.palette.find(({id})=>id==='blue');
+ assert.equal(accent.name,'Olive');
+ assert.equal(accent.light.background,'#d8db88');
+ assert.equal(accent.dark.background,'#253d2b');
+ assert.ok(accent.light.contrast>=4.5&&accent.dark.contrast>=4.5);
+ const patch=await call('folio_update_design',{designTheme:'fieldwork',revision:edited.revision,settings:{palette:{blue:{name:'Sapin'}}}});
+ assert.equal(patch.palette.find(({id})=>id==='blue').dark.background,'#253d2b');
+ assert.equal(patch.settings.radius,16);
+ const page=await call('folio_create_page',{slug:'practice',title:'Practice',template:'fieldwork',sections:[
+  {preset:'projects',props:{anchor:'work',tone:'paper'},navLabel:'Work'},
+  {preset:'contact',props:{anchor:'hello',tone:'blue'},navLabel:'Contact'},
+ ]});
+ assert.equal(page.data.root.props.draft,true);
+ assert.deepEqual(page.data.root.props.navigation,[{title:'Work',href:'#work'},{title:'Contact',href:'#hello'}]);
+ assert.deepEqual(page.data.content.map(block=>block.type),['Hero','Cards','Section']);
+ assert.equal(page.data.content[0].props.actions.length,0);
+ const data=await call('folio_get_design',{slug:'practice'});
+ assert.equal(data.designTheme,'fieldwork');
+ assert.equal(data.palette.find(({id})=>id==='blue').name,'Sapin');
+ await call('folio_build');
+ const html=await readFile(path.join(root,'dist/practice/index.html'),'utf8');
+ assert.match(html,/--palette-blue-light:#d8db88;--palette-blue-light-ink:#000000/);
+ assert.match(html,/--palette-blue-dark:#253d2b;--palette-blue-dark-ink:#ffffff/);
+ assert.match(html,/composition-cta/);
+}));

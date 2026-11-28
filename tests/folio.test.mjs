@@ -5,11 +5,12 @@ import path from 'node:path';
 import os from 'node:os';
 import {createElement} from 'react';
 import {renderToStaticMarkup} from 'react-dom/server';
-import {components,pageSchema,articleDefaults} from '../dist/index.mjs';
+import {components,pageSchema,articleDefaults,designThemes,templatePage,comparisonPage,newSection,sectionPresetIds} from '../dist/index.mjs';
 import {loadConfig,packageRoot} from '../lib/config.mjs';
 import {renderPage} from '../lib/render.mjs';
 import {readContent,saveContent,createPage,archivePage,listPages,pageFile} from '../lib/store.mjs';
 import {buildSite} from '../lib/build.mjs';
+import {readDesign,saveDesign} from '../lib/design.mjs';
 async function fixture(fn){const root=await mkdtemp(path.join(os.tmpdir(),'folio-'));try{await cp(path.join(packageRoot,'template'),root,{recursive:true});await fn(await loadConfig(root))}finally{await rm(root,{recursive:true,force:true})}}
 test('blank pages inherit the site theme and expose no personal content',async()=>fixture(async config=>{
  const input=JSON.parse(await readFile(pageFile(config),'utf8'));
@@ -68,9 +69,77 @@ test('local editor serves from an installed package and rejects cross-origin wri
  try{
   const origin='http://127.0.0.1:'+config.port;
   const r=await fetch(origin+'/edit/');assert.equal(r.status,200);const html=await r.text();assert.match(html,/src="\/folio-editor\/editor.js/);
+  const live=await (await fetch(origin+'/')).text();
+  assert.doesNotMatch(live,/href="\/edit|Edit this page|<script/);
+  assert.match(live,/<details class="ds-mobile-menu">/);
+  assert.match(live,/<nav aria-label="Site map">/);
+  const comparison=await (await fetch(origin+'/folio-preview/gazette/compare/?appearance=dark')).text();
+  assert.match(comparison,/data-theme="dark" data-design="gazette"/);
+  assert.equal((comparison.match(/<section[ >]/g)||[]).length,sectionPresetIds.length+1);
   const js=await fetch(origin+'/folio-editor/editor.js');assert.equal(js.status,200);assert.doesNotMatch(await js.text(),/Internal Server Error/);
   const invalid=await fetch(origin+'/api/pages',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({slug:'test',title:'Test'})});assert.equal(invalid.status,403);
   const valid=await fetch(origin+'/api/pages',{method:'POST',headers:{'Content-Type':'application/json','X-Studio-Request':'1',Origin:origin},body:JSON.stringify({slug:'test',title:'Test'})});assert.equal(valid.status,200);
   assert.equal((await listPages(config)).length,2);
  }finally{await server.close()}
 }));
+
+test('each template can render every library section without discarding content',async()=>fixture(async config=>{
+ const structures=new Set();
+ for(const theme of designThemes){
+  const demo=pageSchema.parse(templatePage(theme));
+  const structure=demo.content.map(block=>block.type+':'+(block.props.variant??'')).join('/');
+  structures.add(structure);
+  const data=pageSchema.parse({...demo,content:[demo.content[0],...sectionPresetIds.map(id=>newSection(id,id))]});
+  for(const appearance of ['light','dark']){
+   data.root.props.theme=appearance;
+   const html=await renderPage(data,config);
+   assert.ok(html.includes('data-design="'+theme+'"'));
+   assert.ok(html.includes('data-theme="'+appearance+'"'));
+   assert.equal((html.match(/<h1>/g)||[]).length,1);
+   assert.doesNotMatch(html,/<script|contenteditable/);
+   assert.match(html,/<details class="ds-card ds-question"/);
+   assert.equal((html.match(/<section[ >]/g)||[]).length,sectionPresetIds.length+1);
+  }
+ }
+ assert.equal(structures.size,designThemes.length);
+}));
+
+test('starter pages and project design overrides survive the static build',async()=>fixture(async config=>{
+ const home=await readContent(config);
+ const page=await createPage(config,'first','First','fieldwork');
+ const second=await createPage(config,'second','Second','fieldwork');
+ const other=await createPage(config,'other','Other','aperture');
+ const initial=await readDesign(config);
+ await assert.rejects(saveDesign(config,{fieldwork:{accent:'#111111;display:none'}},initial.revision));
+ const custom={fieldwork:{accent:'#fee000',displayFont:'serif',spacing:120,radius:18}};
+ await saveDesign(config,custom,initial.revision);
+ await assert.rejects(saveDesign(config,{},initial.revision),/CONFLICT/);
+ assert.deepEqual((await readDesign(config)).designs,custom);
+ assert.equal((await readContent(config)).revision,home.revision);
+ await buildSite(config);
+ for(const slug of [page.slug,second.slug]){
+  const html=await readFile(path.join(config.outDir,slug,'index.html'),'utf8');
+  assert.match(html,/--blue:#fee000;--on-blue:#000000/);
+  assert.match(html,/--space-scale:1.2;--radius:18px/);
+  assert.match(html,/hero-split/);
+  assert.match(html,/folio-assets\/starter\/studio.webp/);
+ }
+ const html=await readFile(path.join(config.outDir,other.slug,'index.html'),'utf8');
+ assert.doesNotMatch(html,/--blue:#fee000/);
+ const photo=await readFile(path.join(config.outDir,'folio-assets/starter/studio.webp'));
+ assert.equal(photo.subarray(8,12).toString(),'WEBP');
+}));
+
+
+test('the five comparison pages use identical section and navigation data',()=>{
+ const base=comparisonPage('neutral');
+ for(const theme of designThemes){
+  const data=comparisonPage(theme);
+  assert.equal(data.root.props.designTheme,theme);
+  data.root.props.designTheme='neutral';
+  assert.deepEqual(data,base);
+  assert.equal(data.content.length,sectionPresetIds.length+1);
+  const anchors=new Set(data.content.map(({props})=>'#'+props.anchor));
+  for(const link of [...data.root.props.navigation,...data.content[0].props.actions])assert.ok(anchors.has(link.href));
+ }
+});

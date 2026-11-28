@@ -1,5 +1,6 @@
 import { z } from 'zod';
-export const tones = ['paper', 'blue', 'salmon', 'yellow', 'indigo', 'orange'] as const;
+import {designThemeSchema,toneSchema} from './design';
+export {tones} from './design';
 export const layouts = ['centered', 'split', 'reverse'] as const;
 export const spaces = ['compact', 'normal', 'airy'] as const;
 export const safeUrl = z.string().max(2048).refine(v => !v || /^(\/(?!\/)|#|https:\/\/|mailto:)/i.test(v), 'Use a local path, https URL, anchor or email.');
@@ -9,19 +10,22 @@ export const mediaSchema = z.enum(mediaKinds);
 export const illustrationSchema = z.object({media:mediaSchema.default('none'),image:safeUrl.default(''),alt:z.string().default('')});
 export const commonSchema = z.object({
   ...illustrationSchema.shape,
-  tone: z.enum(tones).default('paper'), layout: z.enum(layouts).default('centered'),
+  tone: toneSchema.default('paper'), layout: z.enum(layouts).default('centered'),
   space: z.enum(spaces).default('airy'), width: z.enum(['reading','wide']).default('wide'),
   actions:z.array(actionSchema).max(2).default([]),
   anchor: z.string().regex(/^[a-zA-Z][\w-]*$|^$/).default(''),
 });
 export const itemSchema = z.object({title:z.string(), body:z.string(), image:safeUrl.default(''), alt:z.string().default(''), href:safeUrl.default(''),media:mediaSchema.default('image')});
-export const sectionSchema = commonSchema.extend({label:z.string(),title:z.string(),body:z.string(),...illustrationSchema.shape});
+export const sectionVariants = ['standard','statement','quote','cta'] as const;
+export const heroVariants = ['standard','masthead','billboard','split'] as const;
+export const cardVariants = ['grid','feature','list','gallery','steps','accordion'] as const;
+export const sectionSchema = commonSchema.extend({label:z.string(),title:z.string(),body:z.string(),variant:z.enum(sectionVariants).default('standard'),...illustrationSchema.shape});
 export const articleSchema=commonSchema.extend({label:z.string(),title:z.string(),body:z.string()});
-export const heroSchema = commonSchema.extend({media:mediaSchema.default('discs'),title:z.string(),subtitle:z.string()});
+export const heroSchema = commonSchema.extend({media:mediaSchema.default('discs'),variant:z.enum(heroVariants).default('standard'),title:z.string(),subtitle:z.string()});
 export const photoSchema = commonSchema.extend({media:mediaSchema.default('image'),caption:z.string()});
-export const cardsSchema = commonSchema.extend({label:z.string(),title:z.string(),items:z.array(itemSchema).max(12)});
+export const cardsSchema = commonSchema.extend({label:z.string(),title:z.string(),variant:z.enum(cardVariants).default('grid'),items:z.array(itemSchema).max(12)});
 export const linksSchema = commonSchema.extend({media:mediaSchema.default('scribble'),label:z.string(),title:z.string(),items:z.array(z.object({title:z.string(),href:safeUrl})).max(20)});
-export const rootSchema = z.object({designTheme:z.enum(['neutral','paper90']).default('neutral'),siteName:z.string().min(1).default('Your site'),title:z.string().min(1),description:z.string(),location:z.string(),theme:z.enum(['light','dark','auto']),draft:z.boolean(),navigation:z.array(z.object({title:z.string(),href:safeUrl})).max(12).default([{title:'Work',href:'/#work'},{title:'Elsewhere',href:'/#contact'}])});
+export const rootSchema = z.object({designTheme:designThemeSchema.default('neutral'),siteName:z.string().min(1).default('Your site'),title:z.string().min(1),description:z.string(),location:z.string(),theme:z.enum(['light','dark','auto']),draft:z.boolean(),navigation:z.array(z.object({title:z.string(),href:safeUrl})).max(12).default([{title:'Work',href:'/#work'},{title:'Elsewhere',href:'/#contact'}])});
 export const pageSchema = z.object({root:z.object({props:rootSchema}),content:z.array(z.discriminatedUnion('type',[
   z.object({type:z.literal('Article'),props:articleSchema.extend({id:z.string().min(1)})}),z.object({type:z.literal('Hero'),props:heroSchema.extend({id:z.string().min(1)})}),z.object({type:z.literal('Section'),props:sectionSchema.extend({id:z.string().min(1)})}),z.object({type:z.literal('Photo'),props:photoSchema.extend({id:z.string().min(1)})}),z.object({type:z.literal('Cards'),props:cardsSchema.extend({id:z.string().min(1)})}),z.object({type:z.literal('Links'),props:linksSchema.extend({id:z.string().min(1)})}),
 ])).max(100)}).superRefine((page,ctx)=>{

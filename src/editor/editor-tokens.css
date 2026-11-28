@@ -1,0 +1,18 @@
+.folio-ui{
+  --editor-font:system-ui,sans-serif;
+  --editor-ink:var(--chakra-colors-fg);
+  --editor-muted:var(--chakra-colors-fg-muted);
+  --editor-canvas:var(--chakra-colors-bg-subtle);
+  --editor-surface:var(--chakra-colors-bg-panel);
+  --editor-hover:var(--chakra-colors-bg-muted);
+  --editor-border:var(--chakra-colors-border);
+  --editor-focus:var(--chakra-colors-gray-focus-ring);
+  --editor-overlay:var(--chakra-colors-bg-emphasized);
+  --editor-panel-gutter:24px;
+  --editor-edge:20px;
+  --editor-handle-inset:12px;
+  color:var(--editor-ink);
+  font:13px/1.5 var(--editor-font);
+}
+.folio-overlays [data-part=positioner]{z-index:var(--chakra-z-index-popover);pointer-events:none}
+.folio-overlays [data-part=content][data-state=open]{pointer-events:auto}

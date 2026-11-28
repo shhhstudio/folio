@@ -1,0 +1,60 @@
+@import './editor-tokens.css';
+
+.section-options.library-panel{width:560px}
+.section-options.design-panel{width:390px}
+.section-library{display:grid;gap:12px;min-width:0}
+.library-filters{display:flex;flex-wrap:wrap;gap:4px}
+.library-grid,.template-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.library-item{min-width:0;display:flex;flex-direction:column;position:relative;overflow:clip;background:var(--editor-surface);border:1px solid var(--editor-border);border-radius:var(--chakra-radii-md)}
+.library-item:has([aria-pressed=true]){border-color:var(--editor-focus)}
+.library-select.chakra-button{justify-content:space-between;width:100%;min-width:0;border-radius:0;margin-top:auto;padding-inline:8px}
+.library-select>span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.library-select::before{content:'';position:absolute;inset:0}
+.library-select:focus-visible{outline-offset:-3px}
+.library-empty{margin-block:8px;color:var(--editor-muted)}
+.template-field:not([hidden]),.design-styles:not([hidden]){display:grid;gap:16px;align-content:start}
+.design-palette,.design-type,.design-layout{min-width:0;margin:0;padding:0;border:0;display:grid;gap:10px}
+.design-palette legend{margin-bottom:8px;font-weight:600}
+.design-type{grid-template-columns:repeat(2,minmax(0,1fr))}
+.design-type .design-range{grid-column:1/-1}
+.palette-columns,.palette-row{display:grid;grid-template-columns:minmax(0,1fr) repeat(2,2.75rem);gap:8px;align-items:center;min-width:0}
+.palette-columns{font-size:11px;color:var(--editor-muted)}
+.palette-columns span:not(:first-child){text-align:center;white-space:nowrap}
+.design-panel-footer{flex:none;border-top:1px solid var(--editor-border);padding:12px var(--editor-panel-gutter);display:grid;gap:8px;margin-top:auto}
+.design-panel-footer>div{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px}
+
+.section-thumbnail{height:auto;aspect-ratio:2.12;min-height:0;overflow:clip;background:var(--editor-hover)}
+.thumbnail-canvas{width:540px;min-height:270px;transform:scale(var(--thumbnail-scale));transform-origin:top left}
+.thumbnail-canvas .ds-section{--section-space:24px;padding-block:calc(var(--section-space) * var(--space-scale,1))}
+.thumbnail-canvas .ds-container{padding-inline:28px}
+.thumbnail-canvas .ds-section-heading{margin-bottom:16px}
+.thumbnail-canvas .ds-heading{font-size:calc(29px * var(--type-scale,1))}
+.thumbnail-canvas .ds-copy>.ds-prose{margin-top:12px}
+.thumbnail-canvas .ds-label{font-size:9px}
+.thumbnail-canvas .ds-label::after{display:none}
+.thumbnail-canvas .ds-card h3{font-size:17px;margin:8px 0}
+.thumbnail-canvas .ds-cards{gap:16px;grid-template-columns:repeat(var(--columns),minmax(0,1fr))}
+.thumbnail-canvas :is(.collection-list,.collection-accordion) .ds-cards{grid-template-columns:minmax(0,1fr);gap:0}
+.thumbnail-canvas .collection-feature .ds-cards{grid-template-columns:minmax(0,1.8fr) minmax(0,1fr)}
+.thumbnail-canvas .collection-gallery .ds-cards{grid-template-columns:repeat(2,minmax(0,1fr))}
+.thumbnail-canvas .collection-gallery .ds-card:first-child img{aspect-ratio:3.8}
+.thumbnail-canvas .ds-composition:not(.no-media),.thumbnail-canvas .hero-split>.ds-container{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.thumbnail-canvas .layout-reverse .ds-copy{order:2}
+.thumbnail-canvas .ds-actions{margin-top:16px}
+.thumbnail-canvas .ds-prose{font-size:14px}
+.thumbnail-canvas .ds-hero h1{text-wrap:balance;font-size:calc(42px * var(--type-scale,1))}
+.thumbnail-canvas .ds-hero-subtitle{font-size:14px;margin-top:12px!important}
+.thumbnail-canvas .ds-hero>.ds-container>.ds-illustration{margin-top:16px}
+.thumbnail-canvas .ds-hero .ds-discs{width:114px}
+.thumbnail-canvas .hero-split>.ds-container>.ds-illustration{margin:0}
+.thumbnail-canvas .hero-billboard img{aspect-ratio:3.1}
+.thumbnail-canvas .hero-billboard .ds-hero-copy{display:block}
+.thumbnail-canvas img{max-height:234px;object-fit:cover}
+.thumbnail-canvas .ds-section{min-height:254px}
+.thumbnail-canvas .composition-statement,.thumbnail-canvas .composition-quote,.thumbnail-canvas .composition-cta{
+  display:grid;align-items:center;
+}
+.thumbnail-canvas .hero-billboard{padding-top:16px}
+.thumbnail-canvas .hero-billboard .ds-hero-subtitle{margin-top:8px!important}
+.thumbnail-canvas .hero-billboard>.ds-container>.ds-illustration{margin-top:8px}
+.thumbnail-canvas .hero-billboard img{aspect-ratio:3}

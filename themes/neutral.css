@@ -1,11 +1,15 @@
+/* Hallmark · v2.0.0 · editorial · Neutral */
 /* Neutral is the default. Paper90 keeps the original paper, inks and grain. */
 .paper[data-design=neutral]{
- --paper:#ffffff;--tile:#f1f3f5;--ink:#17191c;--muted:#555d68;
- --blue:#334155;--salmon:#e2e8f0;--yellow:#f1f5f9;--indigo:#1e293b;--orange:#d7dde5;
+ --paper:var(--neutral-paper);--tile:var(--neutral-tile);--ink:var(--neutral-ink);--muted:var(--neutral-muted);
+ --blue:var(--neutral-blue);--salmon:var(--neutral-salmon);--yellow:var(--neutral-yellow);--indigo:var(--neutral-indigo);--orange:var(--neutral-orange);
  --sans:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;--mono:var(--sans);
  --grain:none;
 }
 .paper[data-design=neutral] .ds-heading{letter-spacing:-.035em;line-height:1.08}
 .paper[data-design=neutral] .ds-hero h1{letter-spacing:-.045em;line-height:1.02}
-.paper[data-design=neutral][data-theme=dark]{--paper:#16191e;--ink:#f5f6f7;--tile:#252b34;--muted:#b5bdc8}
-@media(prefers-color-scheme:dark){.paper[data-design=neutral][data-theme=auto]{--paper:#16191e;--ink:#f5f6f7;--tile:#252b34;--muted:#b5bdc8}}
+.paper[data-design=neutral][data-theme=dark]{--paper:var(--neutral-dark-paper);--ink:var(--neutral-dark-ink);--tile:var(--neutral-dark-tile);--muted:var(--neutral-dark-muted)}
+@media(prefers-color-scheme:dark){.paper[data-design=neutral][data-theme=auto]{--paper:var(--neutral-dark-paper);--ink:var(--neutral-dark-ink);--tile:var(--neutral-dark-tile);--muted:var(--neutral-dark-muted)}}
+.paper[data-design=neutral] .hero-billboard{--hero-pad:clamp(32px,4cqw,56px)}
+.paper[data-design=neutral] .hero-billboard img{aspect-ratio:2.7}
+@container site (max-width:760px){.paper[data-design=neutral] .hero-billboard img{aspect-ratio:1.5}}

@@ -25,7 +25,8 @@
       "import": "./dist/index.mjs"
     },
     "./styles.css": "./src/design-system/styles.css",
-    "./themes/neutral.css": "./themes/neutral.css"
+    "./themes/neutral.css": "./themes/neutral.css",
+    "./themes/templates.css": "./themes/templates.css"
   },
   "files": [
     "bin",
@@ -50,6 +51,8 @@
     "prepack": "npm run build"
   },
   "dependencies": {
+    "@chakra-ui/react": "3.38.0",
+    "@emotion/react": "11.14.0",
     "@modelcontextprotocol/server": "2.4.0",
     "@vitejs/plugin-react": "6.3.0",
     "react": "19.3.1",
