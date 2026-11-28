@@ -24,6 +24,7 @@
       "types": "./dist/types/index.d.ts",
       "import": "./dist/index.mjs"
     },
+    "./checkout": "./lib/checkout.mjs",
     "./styles.css": "./src/design-system/styles.css",
     "./themes/neutral.css": "./themes/neutral.css",
     "./themes/templates.css": "./themes/templates.css"
@@ -39,7 +40,8 @@
     "template",
     "README.md",
     "LICENSE",
-    "docs/mcp.md"
+    "docs/mcp.md",
+    "docs/storefront.md"
   ],
   "scripts": {
     "build": "node scripts/package.mjs",

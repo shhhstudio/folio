@@ -75,7 +75,7 @@ test('local editor serves from an installed package and rejects cross-origin wri
   assert.match(live,/<nav aria-label="Site map">/);
   const comparison=await (await fetch(origin+'/folio-preview/gazette/compare/?appearance=dark')).text();
   assert.match(comparison,/data-theme="dark" data-design="gazette"/);
-  assert.equal((comparison.match(/<section[ >]/g)||[]).length,sectionPresetIds.length+1);
+  assert.equal((comparison.match(/<section[ >]/g)||[]).length,sectionPresetIds.filter(id=>id!=='catalog').length+1);
   const js=await fetch(origin+'/folio-editor/editor.js');assert.equal(js.status,200);assert.doesNotMatch(await js.text(),/Internal Server Error/);
   const invalid=await fetch(origin+'/api/pages',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({slug:'test',title:'Test'})});assert.equal(invalid.status,403);
   const valid=await fetch(origin+'/api/pages',{method:'POST',headers:{'Content-Type':'application/json','X-Studio-Request':'1',Origin:origin},body:JSON.stringify({slug:'test',title:'Test'})});assert.equal(valid.status,200);
@@ -98,7 +98,7 @@ test('each template can render every library section without discarding content'
    assert.equal((html.match(/<h1>/g)||[]).length,1);
    assert.doesNotMatch(html,/<script|contenteditable/);
    assert.match(html,/<details class="ds-card ds-question"/);
-   assert.equal((html.match(/<section[ >]/g)||[]).length,sectionPresetIds.length+1);
+   assert.equal((html.match(/<section[ >]/g)||[]).length,sectionPresetIds.filter(id=>id!=='catalog').length+1);
   }
  }
  assert.equal(structures.size,designThemes.length);

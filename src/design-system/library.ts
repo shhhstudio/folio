@@ -1,4 +1,4 @@
-import {articleDefaults, cardsDefaults, linksDefaults, photoDefaults, productDefaults, productsDefaults, sectionDefaults} from './presets';
+import {articleDefaults, cardsDefaults, catalogDefaults, linksDefaults, photoDefaults, productDefaults, productsDefaults, sectionDefaults} from './presets';
 import type {PageData} from './schema';
 
 export const photos = {
@@ -116,6 +116,7 @@ export const sectionLibrary = {
     ...linksDefaults, id: '', media: 'none', tone: 'paper', label: '', title: 'Find me elsewhere',
     items: [{title: 'Email', href: 'mailto:hello@example.com'}, {title: 'Home', href: '/'}],
   }}},
+  catalog: {name: 'Stripe collection', category: 'Shop', block: {type: 'Catalog', props: {...catalogDefaults,id:''}}},
   product: {name: 'Featured product', category: 'Shop', block: {type: 'Products', props: {
     ...productsDefaults, id: '', items: [{
       ...productDefaults, ...photos.coast, title: 'Atlantic morning',

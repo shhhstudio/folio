@@ -6,3 +6,5 @@ content/.archive/
 .DS_Store
 *.log
 .env*
+
+netlify/functions/folio-checkout.mjs

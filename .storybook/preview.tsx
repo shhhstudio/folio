@@ -1,6 +1,7 @@
 import {EditorProvider} from '../src/editor/editor-provider';
 import type {Preview} from '@storybook/react-vite';
 import '../src/design-system/styles.css';
+import '../src/design-system/shop.css';
 import '../themes/neutral.css';
 import '../themes/templates.css';
 import {designThemes} from '../src/design-system/design';

@@ -46,7 +46,7 @@ The **+ between sections** opens the visual library. Browse or search the compos
 
 In Storybook, **Themes → Templates** shows the five starting pages and the full library. **Editor → Design** and **Editor → Contrôles → Insertion** demonstrate the live controls.
 
-To compare the five templates on identical content, run `npm run build` and `node scripts/compare.mjs /absolute/path/to/new-comparison-folder` from the Folio repository. The output includes an index and five standalone static sites, each with a hero and all library sections. The local editor also serves each specimen at `/folio-preview/<theme>/compare/`.
+To compare the five templates on identical content, run `npm run build` and `node scripts/compare.mjs /absolute/path/to/new-comparison-folder` from the Folio repository. The output includes an index and five standalone static sites, each with a hero and samples of the editorial and payment-link sections. The local editor also serves each specimen at `/folio-preview/<theme>/compare/`.
 
 On a visitor page, the header uses the configured navigation. At small widths it folds into a native Menu disclosure, and the footer repeats the same destinations as a site map. Edit navigation once in the page inspector. The local editor has its own `/edit/` address.
 
@@ -66,6 +66,10 @@ netlify.toml            # static deployment configuration
 The editor, renderer, themes, schema and Storybook belong to this repository. Each consuming site has its own Git repository. Site content and personal photographs are never needed by Folio itself.
 
 Sections include Hero, Text & visual, Cards, Photo, Links, Markdown Article and Products. Shared choices: tone, layout, spacing, width, illustration, anchor and up to two calls to action. Text has a single editing surface, on the page; contextual panels edit structure and presentation.
+
+## Sell from a Stripe catalog
+
+Use the Stripe catalog when customers need a cart, multiple products and variants. Add a **Stripe collection** section to an existing page or use the generated `/shop/` and product pages. Folio generates the Netlify function that opens hosted Stripe Checkout. See [the shop setup and provider comparison](docs/storefront.md).
 
 ## Sell with hosted checkout
 

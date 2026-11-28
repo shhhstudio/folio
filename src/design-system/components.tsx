@@ -2,8 +2,9 @@ import {Editable,EditablePhoto,EditingContext,PreviewImagesContext,WhenEditingOr
 import {useContext,useId,type ReactNode,type CSSProperties} from 'react';
 import {designVariables,type DesignSettings,type DesignTheme} from './design';
 import Markdown from 'react-markdown';
+import {CartDialog,CatalogContext,CatalogGrid,shopPath} from './shop';
 import {InlineMarkdown} from './markdown';
-import type { ArticleProps, CommonProps, SectionProps, HeroProps, PhotoProps, CardsProps, LinksProps, Product, ProductsProps, PageData } from './schema';
+import type { ArticleProps, CommonProps, SectionProps, HeroProps, PhotoProps, CardsProps, LinksProps, Product, ProductsProps, CatalogSectionProps, PageData } from './schema';
 import {checkoutUrl,commonDefaults,productPrice} from './schema';
 
 export function Discs(){return <svg className="ds-discs" viewBox="0 0 248 100" width="248" height="100" aria-hidden="true"><circle cx="50" cy="50" r="50" fill="var(--blue)"/><circle cx="124" cy="50" r="50" fill="var(--salmon)"/><circle cx="198" cy="50" r="50" fill="var(--yellow)"/><path d="M87 16.4a50 50 0 0 1 0 67.2 50 50 0 0 1 0-67.2z" fill="var(--indigo)"/><path d="M161 16.4a50 50 0 0 1 0 67.2 50 50 0 0 1 0-67.2z" fill="var(--orange)"/></svg>}
@@ -161,23 +162,41 @@ export function Products(props:ProductsProps) {
   </Surface>;
 }
 
-export const components={Article,Hero,Section,Photo,Cards,Links,Products};
+export function CatalogSection(props:CatalogSectionProps){
+  const catalog=useContext(CatalogContext);
+  const editing=useContext(EditingContext);
+  const collection=catalog?.collections.find(item=>item.slug===props.collection);
+  if(!editing&&(!catalog?.products.length||(props.collection&&!collection)))return null;
+  return <Surface {...props} className="ds-store-collection">
+    <header className="ds-section-heading">
+      <h2 className="ds-heading"><Editable field="title" value={props.title}/></h2>
+    </header>
+    <Illustration {...props}/>
+    {catalog?.products.length&&(!props.collection||collection)
+      ? <CatalogGrid catalog={catalog} collection={collection} heading="h3"/>
+      : editing&&<p className="ds-label">Choose a collection from a synced Stripe catalog.</p>}
+  </Surface>;
+}
+
+export const components={Article,Hero,Section,Photo,Cards,Links,Products,Catalog:CatalogSection};
 export function PageContent({data}:{data:PageData}){return <>{data.content.map(block=>{
- switch(block.type){case 'Article':return <Article key={block.props.id} {...block.props}/>;case 'Hero':return <Hero key={block.props.id} {...block.props}/>;case 'Section':return <Section key={block.props.id} {...block.props}/>;case 'Photo':return <Photo key={block.props.id} {...block.props}/>;case 'Cards':return <Cards key={block.props.id} {...block.props}/>;case 'Links':return <Links key={block.props.id} {...block.props}/>;case 'Products':return <Products key={block.props.id} {...block.props}/>;}
+ switch(block.type){case 'Article':return <Article key={block.props.id} {...block.props}/>;case 'Hero':return <Hero key={block.props.id} {...block.props}/>;case 'Section':return <Section key={block.props.id} {...block.props}/>;case 'Photo':return <Photo key={block.props.id} {...block.props}/>;case 'Cards':return <Cards key={block.props.id} {...block.props}/>;case 'Links':return <Links key={block.props.id} {...block.props}/>;case 'Products':return <Products key={block.props.id} {...block.props}/>;case 'Catalog':return <CatalogSection key={block.props.id} {...block.props}/>;}
 })}</>}
 export function PageFrame({
   children,designTheme='neutral',siteName='Your site',location='Independent website',theme='light',
-  navigation=[{title:'Work',href:'/#work'},{title:'Elsewhere',href:'/#contact'}],headerTools,designSettings,
+  navigation=[{title:'Work',href:'/#work'},{title:'Elsewhere',href:'/#contact'}],headerTools,designSettings,storefront=false,
 }:{
   children:ReactNode;designTheme?:DesignTheme;siteName?:string;location?:string;theme?:string;
-  navigation?:{title:string;href:string}[];headerTools?:ReactNode;designSettings?:DesignSettings;
+  navigation?:{title:string;href:string}[];headerTools?:ReactNode;designSettings?:DesignSettings;storefront?:boolean;
 }) {
-  const navigationLinks = (editable:boolean) => navigation.map((item,i)=><li key={i}>
+  const menu=storefront&&!navigation.some(item=>item.href===shopPath||item.href==='/shop')
+    ? [...navigation,{title:'Shop',href:shopPath}] : navigation;
+  const navigationLinks = (editable:boolean) => menu.map((item,i)=><li key={i}>
     <a href={item.href}>{editable?<Editable field={`navigation.${i}.title`} value={item.title}/>:<InlineMarkdown>{item.title}</InlineMarkdown>}</a>
   </li>);
   const header=<header className="ds-header ds-container">
     <a href="/" className="ds-wordmark">{siteName}</a>
-    {navigation.length>0&&<>
+    {menu.length>0&&<>
       <nav className="ds-desktop-nav" aria-label="Main"><ul>{navigationLinks(true)}</ul></nav>
       <details className="ds-mobile-menu">
         <summary aria-label="Menu">
@@ -186,18 +205,20 @@ export function PageFrame({
         <nav aria-label="Main"><ul>{navigationLinks(true)}</ul></nav>
       </details>
     </>}
+    {storefront&&<button type="button" className="ds-shop-cart-button" data-cart-open hidden>Cart <span data-cart-count>0</span></button>}
   </header>;
   return <div className="paper" data-theme={theme} data-design={designTheme} data-custom-light={(designSettings?.palette?.paper?.light??designSettings?.light)?'':undefined}
     data-custom-dark={(designSettings?.palette?.paper?.dark??designSettings?.dark)?'':undefined} style={designVariables(designSettings,designTheme)}>
     <a className="ds-skip" href="#content">Skip to content</a>
     {headerTools?<div className="editable-header">{header}{headerTools}</div>:header}
     <main id="content">{children}</main>
+    {storefront&&<CartDialog/>}
     <footer className="ds-footer ds-container">
       <div>
         <a className="ds-wordmark" href="/">{siteName}</a>
         <WhenEditingOrPresent value={location}><p className="ds-label"><Editable field="location" value={location}/></p></WhenEditingOrPresent>
       </div>
-      {navigation.length>0&&<nav aria-label="Site map"><p className="ds-footer-label">Site map</p><ul>{navigationLinks(false)}</ul></nav>}
+      {menu.length>0&&<nav aria-label="Site map"><p className="ds-footer-label">Site map</p><ul>{navigationLinks(false)}</ul></nav>}
       <a className="ds-back-top" href="#">Back to top</a>
     </footer>
   </div>;

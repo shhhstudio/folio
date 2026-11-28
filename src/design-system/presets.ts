@@ -1,5 +1,5 @@
 import {commonDefaults} from './schema';
-import type {SectionProps,HeroProps,PhotoProps,CardsProps,LinksProps,Product,ProductsProps} from './schema';
+import type {SectionProps,HeroProps,PhotoProps,CardsProps,LinksProps,Product,ProductsProps,CatalogSectionProps} from './schema';
 export const sectionDefaults:SectionProps={...commonDefaults,variant:'standard',label:'Field notes',title:'Still curious.\nStill learning.',body:'A few notes on building things, changing your mind, and starting again.',media:'discs',image:'',alt:''};
 export const heroDefaults:HeroProps={...commonDefaults,media:'discs',variant:'standard',title:'Your site',subtitle:''};
 export const photoDefaults:PhotoProps={...commonDefaults,media:'image',space:'compact',image:'/media/example.svg',alt:'An abstract landscape',caption:'A place to begin.'};
@@ -16,6 +16,10 @@ export const productDefaults:Product = {
 };
 export const productsDefaults:ProductsProps = {
   ...commonDefaults, variant:'feature', layout:'reverse', label:'', title:'', items:[productDefaults],
+};
+
+export const catalogDefaults:CatalogSectionProps = {
+  ...commonDefaults, title:'Shop', collection:'',
 };
 
 export const articleDefaults={...commonDefaults,width:'reading' as const,layout:'split' as const,label:'Journal · Draft',title:'A few things worth keeping.',body:`An article can start with a simple paragraph. Write in **Markdown**, with as much room as you need.

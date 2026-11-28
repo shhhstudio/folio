@@ -51,10 +51,15 @@ export const productsSchema = commonSchema.extend({
   variant: z.enum(productVariants).default('feature'),
   items: z.array(productSchema).max(12),
 });
+export const catalogSectionSchema=commonSchema.extend({
+  title:z.string().default('Shop'),
+  collection:z.string().max(120).regex(/^(?:[a-z0-9]+(?:-[a-z0-9]+)*)?$/).default(''),
+});
 export const rootSchema = z.object({designTheme:designThemeSchema.default('neutral'),siteName:z.string().min(1).default('Your site'),title:z.string().min(1),description:z.string(),location:z.string(),theme:z.enum(['light','dark','auto']),draft:z.boolean(),navigation:z.array(z.object({title:z.string(),href:safeUrl})).max(12).default([{title:'Work',href:'/#work'},{title:'Elsewhere',href:'/#contact'}])});
 export const pageSchema = z.object({root:z.object({props:rootSchema}),content:z.array(z.discriminatedUnion('type',[
   z.object({type:z.literal('Article'),props:articleSchema.extend({id:z.string().min(1)})}),z.object({type:z.literal('Hero'),props:heroSchema.extend({id:z.string().min(1)})}),z.object({type:z.literal('Section'),props:sectionSchema.extend({id:z.string().min(1)})}),z.object({type:z.literal('Photo'),props:photoSchema.extend({id:z.string().min(1)})}),z.object({type:z.literal('Cards'),props:cardsSchema.extend({id:z.string().min(1)})}),z.object({type:z.literal('Links'),props:linksSchema.extend({id:z.string().min(1)})}),
   z.object({type:z.literal('Products'),props:productsSchema.extend({id:z.string().min(1)})}),
+  z.object({type:z.literal('Catalog'),props:catalogSectionSchema.extend({id:z.string().min(1)})}),
 ])).max(100)}).superRefine((page,ctx)=>{
  const ids=new Set<string>(), anchors=new Set<string>();
  for(const section of page.content){
@@ -72,6 +77,7 @@ export type PhotoProps=z.infer<typeof photoSchema>;
 export type CardsProps=z.infer<typeof cardsSchema>;
 export type LinksProps=z.infer<typeof linksSchema>;
 export type Product=z.infer<typeof productSchema>;
+export type CatalogSectionProps=z.infer<typeof catalogSectionSchema>;
 export type ProductsProps=z.infer<typeof productsSchema>;
 export type PageData=z.infer<typeof pageSchema>;
 export const commonDefaults:CommonProps={media:'none',image:'',alt:'',tone:'paper',layout:'centered',space:'airy',width:'wide',anchor:'',actions:[]};

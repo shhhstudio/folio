@@ -2,6 +2,8 @@ import {Button, IconButton} from '@chakra-ui/react';
 import {EditorProvider} from './editor-provider';
 import {EditorMenu} from './editor-menu';
 import {PropertyCheckbox, PropertyInput, PropertyTextarea} from './property-field';
+import {CatalogPanel,type CatalogState} from './catalog-panel';
+import {CatalogContext} from '../design-system/shop';
 import {ProductProperties} from './product-properties';
 import {markdownImages,replaceMarkdownImage} from './markdown-source';
 import {DeviceControl,type PreviewDevice} from './device-control';
@@ -25,6 +27,7 @@ import {PaletteSelect} from './palette-select';
 import {ImageField} from './image-field';
 import {Inspector} from './inspector';
 import '../design-system/styles.css';
+import '../design-system/shop.css';
 import '../../themes/neutral.css';
 import '../../themes/templates.css';
 import './inline.css';
@@ -32,7 +35,24 @@ const icon=<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="c
 const pageSlug=new URLSearchParams(location.search).get('page')||'home';
 const endpoint='/api/content?page='+encodeURIComponent(pageSlug);
 function Editor(){
- const [designPanel,setDesignPanel]=useState(false);
+ const [toolbarPanel,setToolbarPanel]=useState<'design'|'shop'|null>(null);
+ const designPanel=toolbarPanel==='design';
+ const [shop,setShop]=useState<CatalogState>({enabled:false,catalog:null});
+ const [syncing,setSyncing]=useState(false),[shopStatus,setShopStatus]=useState('');
+ useEffect(()=>{
+   fetch('/api/catalog').then(async response=>{if(response.ok)setShop(await response.json())}).catch(()=>{});
+ },[]);
+ async function syncShop(){
+   if(syncing)return;
+   setSyncing(true);setShopStatus('');
+   try {
+     const response=await fetch('/api/catalog',{method:'POST',headers:{'X-Studio-Request':'1'}});
+     const result=await response.json();
+     if(!response.ok)throw Error(result.error||'Synchronisation impossible.');
+     setShop(result);setShopStatus('Catalogue synchronisé.');
+   }catch(error){setShopStatus(error instanceof Error?error.message:'Synchronisation impossible.')}
+   finally{setSyncing(false)}
+ }
  const [designs,setDesigns]=useState<DesignLibrary>({});
  const [designBaseline,setDesignBaseline]=useState<DesignLibrary>({});
  const [designStatus,setDesignStatus]=useState('');
@@ -101,12 +121,12 @@ function Editor(){
    window.addEventListener('scroll',update,{passive:true});
    return()=>{observer.disconnect();window.removeEventListener('scroll',update)};
  },[]);
- function closeInspector(){setDesignPanel(false);setInsertAt(null);setPanel(false);setPagePanel(false);setPhotoField(null);setLinkSelection(null)}
+ function closeInspector(){setToolbarPanel(null);setInsertAt(null);setPanel(false);setPagePanel(false);setPhotoField(null);setLinkSelection(null)}
  const dockButton=<IconButton size="2xs" variant="ghost" className="dock-panel" aria-label={panelSide==='right'?'Placer le panneau à gauche':'Placer le panneau à droite'} title={panelSide==='right'?'Placer à gauche':'Placer à droite'} onClick={()=>setPanelSide(panelSide==='right'?'left':'right')}><svg width="15" height="15" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.3" aria-hidden="true"><rect x="2.5" y="3.5" width="15" height="13" rx="1.5"/><path d={panelSide==='right'?'M7 4v12M10 10h5m-3-2-2 2 2 2':'M13 4v12M5 10h5m-2-2 2 2-2 2'}/></svg></IconButton>;
 
  const [linkSelection,setLinkSelection]=useState<{scope:string;group:string;index:number}|null>(null);
- function selectField(scope:string,field:string){setDesignPanel(false);setInsertAt(null);const match=/^(navigation|actions|items)\.(\d+)\.(title|label|checkoutLabel)$/.exec(field);if(match){setLinkSelection({scope,group:match[1],index:Number(match[2])});setPhotoField(null);setPanel(false);setPagePanel(false)}else setLinkSelection(null)}
- function selectLink(scope:string,group:string,index:number){setDesignPanel(false);setLinkSelection({scope,group,index});setPhotoField(null);setPanel(false);setPagePanel(false)}
+ function selectField(scope:string,field:string){setToolbarPanel(null);setInsertAt(null);const match=/^(navigation|actions|items)\.(\d+)\.(title|label|checkoutLabel)$/.exec(field);if(match){setLinkSelection({scope,group:match[1],index:Number(match[2])});setPhotoField(null);setPanel(false);setPagePanel(false)}else setLinkSelection(null)}
+ function selectLink(scope:string,group:string,index:number){setToolbarPanel(null);setLinkSelection({scope,group,index});setPhotoField(null);setPanel(false);setPagePanel(false)}
  const [photoField,setPhotoField]=useState<string|null>(null);
  const leaveConfirmed=useRef(false);
  const [creatingPage,setCreatingPage]=useState(false),[pageError,setPageError]=useState('');
@@ -175,7 +195,7 @@ function Editor(){
  function download(){(document.activeElement as HTMLElement)?.blur();const url=URL.createObjectURL(new Blob([JSON.stringify(current.current,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download=pageSlug+'.json';a.click();URL.revokeObjectURL(url)}
  function duplicateSection(index:number){if(!current.current)return;const next=structuredClone(current.current);if(next.content[index].type==='Hero')return;const b=structuredClone(next.content[index]);b.props.id=crypto.randomUUID();b.props.anchor='';next.content.splice(index+1,0,b);change(next);setSelected(b.props.id)}
  const block=data?.content.find(b=>b.props.id===selected);
- const sectionNames={Hero:'Hero',Section:'Composition',Cards:'Cartes',Photo:'Photo',Links:'Liens',Article:'Article',Products:'Boutique'};
+ const sectionNames={Hero:'Hero',Section:'Composition',Cards:'Cartes',Photo:'Photo',Links:'Liens',Article:'Article',Products:'Boutique',Catalog:'Collection Stripe'};
  const theme=data?.root.props.designTheme??'neutral';
  const palette=resolvePalette(theme,designs[theme]);
  const dark=data?.root.props.theme==='dark'||(data?.root.props.theme==='auto'&&systemDark);
@@ -190,13 +210,18 @@ function Editor(){
  const insertion=(index:number)=><InsertControl index={index} open={insertAt===index} onToggle={()=>{if((data?.content.length??0)<100)setInsertAt(insertAt===index?null:index)}}/>;
 
  return <div className={'inline-editor panel-'+panelSide} data-toolbar-hidden={scrollingDown&&menu===null?true:undefined}
-    style={{'--toolbar-height':toolbarHeight+'px'} as CSSProperties} onClickCapture={e=>{const target=e.target as HTMLElement;if(target.closest('.insert-trigger')){closeInspector()}if(target.closest('[contenteditable] a, a [contenteditable]'))e.preventDefault()}}><header ref={toolbar} className="edit-top"><div className="edit-tools"><IconButton asChild size="sm" variant="ghost"><a href={pageSlug==='home'?'/':'/'+pageSlug+'/'} aria-label="Voir le site" title="Voir le site"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true"><path d="M4 12 12 4M6 4h6v6"/></svg></a></IconButton><EditorMenu label="Pages" open={menu==='pages'} onOpenChange={open=>toggleMenu('pages',open)}><PagesMenu pages={pages} loading={pagesLoading} current={pageSlug} creating={creatingPage} error={pageError} onCreate={newPage} onDelete={deletePage} onNavigate={slug=>{if((dirty||designDirty)&&!confirm('Quitter sans enregistrer ?'))return;leaveConfirmed.current=true;location.href='/edit/?page='+encodeURIComponent(slug)}}/></EditorMenu><EditorMenu label="Sections" open={menu==='sections'} onOpenChange={open=>toggleMenu('sections',open)}>{data&&<PropertyList label="Sections de la page" items={data.content.map(b=>({id:b.props.id,type:b.type,title:'title' in b.props?b.props.title:b.props.caption||'Photographie'}))} canRemove={item=>item.type!=='Hero'} canDuplicate={item=>item.type!=='Hero'} onChange={items=>{if(!current.current)return;const next=structuredClone(current.current);next.content=items.map(item=>next.content.find(b=>b.props.id===item.id)!);change(next);closeInspector()}} onSelect={i=>{closeMenus();const b=data.content[i];setSelected(b.props.id);setPagePanel(false);setPhotoField(null);setLinkSelection(null);setPanel(true);document.querySelectorAll('.editable-section')[i]?.scrollIntoView({block:'start'})}} onDuplicate={i=>{if(data.content[i].type!=='Hero')duplicateSection(i)}}/>}</EditorMenu><Button size="sm" px="2.5" variant="ghost" className="design-trigger" type="button" aria-expanded={designPanel} disabled={!data} onClick={()=>{closeMenus();closeInspector();setDesignPanel(!designPanel)}}>Design</Button></div><DeviceControl value={device} onChange={setDevice}/><span role="status" className={'edit-status '+(saveError?'has-error':'')}>{saveError||(dirty?'Page non enregistrée':designDirty?'Design non enregistré':status)}{saveError&&saveConflict&&<Button size="2xs" variant="plain" textDecoration="underline" onClick={download}>Télécharger le brouillon</Button>}</span><div className="edit-actions"><Button size="sm" variant="ghost" disabled={!historySize} onClick={undo}>Annuler</Button><Button size="sm" disabled={!data} loading={saving} onClick={save}>Enregistrer</Button></div></header>
+    style={{'--toolbar-height':toolbarHeight+'px'} as CSSProperties} onClickCapture={e=>{const target=e.target as HTMLElement;if(target.closest('.insert-trigger')){closeInspector()}if(target.closest('[contenteditable] a, a [contenteditable]'))e.preventDefault()}}><header ref={toolbar} className="edit-top"><div className="edit-tools"><IconButton asChild size="sm" variant="ghost"><a href={pageSlug==='home'?'/':'/'+pageSlug+'/'} aria-label="Voir le site" title="Voir le site"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true"><path d="M4 12 12 4M6 4h6v6"/></svg></a></IconButton><EditorMenu label="Pages" open={menu==='pages'} onOpenChange={open=>toggleMenu('pages',open)}><PagesMenu pages={pages} loading={pagesLoading} current={pageSlug} creating={creatingPage} error={pageError} onCreate={newPage} onDelete={deletePage} onNavigate={slug=>{if((dirty||designDirty)&&!confirm('Quitter sans enregistrer ?'))return;leaveConfirmed.current=true;location.href='/edit/?page='+encodeURIComponent(slug)}}/></EditorMenu><EditorMenu label="Sections" open={menu==='sections'} onOpenChange={open=>toggleMenu('sections',open)}>{data&&<PropertyList label="Sections de la page" items={data.content.map(b=>({id:b.props.id,type:b.type,title:'title' in b.props?b.props.title:b.props.caption||'Photographie'}))} canRemove={item=>item.type!=='Hero'} canDuplicate={item=>item.type!=='Hero'} onChange={items=>{if(!current.current)return;const next=structuredClone(current.current);next.content=items.map(item=>next.content.find(b=>b.props.id===item.id)!);change(next);closeInspector()}} onSelect={i=>{closeMenus();const b=data.content[i];setSelected(b.props.id);setPagePanel(false);setPhotoField(null);setLinkSelection(null);setPanel(true);document.querySelectorAll('.editable-section')[i]?.scrollIntoView({block:'start'})}} onDuplicate={i=>{if(data.content[i].type!=='Hero')duplicateSection(i)}}/>}</EditorMenu><Button size="sm" px="2.5" variant="ghost" className="design-trigger" type="button" aria-expanded={designPanel} disabled={!data} onClick={()=>{closeMenus();closeInspector();setToolbarPanel(designPanel?null:'design')}} >Design</Button>{shop.enabled&&<Button size="sm" px="2.5" variant="ghost" className="design-trigger"
+    type="button" aria-expanded={toolbarPanel==='shop'} onClick={()=>{closeMenus();closeInspector();setToolbarPanel(toolbarPanel==='shop'?null:'shop')}}>Boutique</Button>}</div><DeviceControl value={device} onChange={setDevice}/><span role="status" className={'edit-status '+(saveError?'has-error':'')}>{saveError||(dirty?'Page non enregistrée':designDirty?'Design non enregistré':status)}{saveError&&saveConflict&&<Button size="2xs" variant="plain" textDecoration="underline" onClick={download}>Télécharger le brouillon</Button>}</span><div className="edit-actions"><Button size="sm" variant="ghost" disabled={!historySize} onClick={undo}>Annuler</Button><Button size="sm" disabled={!data} loading={saving} onClick={save}>Enregistrer</Button></div></header>
  {!data&&<div className="editor-empty" role={status==='Chargement…'?'status':'alert'}>
    <p>{status}</p>{status!=='Chargement…'&&<Button size="sm" onClick={()=>location.reload()}>Réessayer</Button>}
  </div>}
- <div className={'preview-frame preview-'+device}>{data&&<EditingContext.Provider value={props=><Field {...props} dirty={()=>setDirty(true)} commit={rootPatch} select={()=>selectField('root',props.field)}/>}><PageFrame {...data.root.props} designSettings={designs[data.root.props.designTheme]} headerTools={<IconButton size="sm" variant="outline" bg="bg.panel" className="header-settings" title="Modifier le header et la page" aria-label="Modifier le header et la page" onClick={()=>{closeInspector();setPagePanel(true)}}>{icon}</IconButton>}>{data.content.map((b,index)=><Fragment key={b.props.id}>{insertion(index)}<div className={'editable-section '+(selected===b.props.id?'is-selected':'')} onFocusCapture={e=>{setSelected(b.props.id);if((e.target as HTMLElement).closest('[contenteditable]')){setPhotoField(null);setPanel(false);setPagePanel(false)}}} onClickCapture={e=>{if(!(e.target as HTMLElement).closest('[contenteditable],a,button,.editable-photo'))closeInspector();if(selected!==b.props.id)setPhotoField(null);setSelected(b.props.id);if((e.target as HTMLElement).closest('a'))e.preventDefault()}}><div className="section-handle"><IconButton size="sm" variant="outline" bg="bg.panel" onClick={()=>{closeInspector();setSelected(b.props.id);setPanel(true)}} title="Propriétés de la section" aria-label={'Options : '+('title' in b.props?b.props.title:b.props.caption)}>{icon}</IconButton></div><PhotoEditingContext.Provider value={field=>{closeInspector();setSelected(b.props.id);setPhotoField(field)}}><EditingContext.Provider value={props=><Field {...props} dirty={()=>setDirty(true)} commit={(field,value)=>patch(b.props.id,field,value)} select={()=>selectField(b.props.id,props.field)} onImage={index=>{closeInspector();setSelected(b.props.id);setPhotoField('body-image.'+index);setLinkSelection(null);setPanel(false);setPagePanel(false)}}/>}><PageContent data={{...data,content:[b]}}/></EditingContext.Provider></PhotoEditingContext.Provider></div></Fragment>)}{insertion(data.content.length)}</PageFrame></EditingContext.Provider>}</div>
+ <div className={'preview-frame preview-'+device}>{data&&<EditingContext.Provider value={props=><Field {...props} dirty={()=>setDirty(true)} commit={rootPatch} select={()=>selectField('root',props.field)}/>}><PageFrame {...data.root.props} designSettings={designs[data.root.props.designTheme]} headerTools={<IconButton size="sm" variant="outline" bg="bg.panel" className="header-settings" title="Modifier le header et la page" aria-label="Modifier le header et la page" onClick={()=>{closeInspector();setPagePanel(true)}}>{icon}</IconButton>}>{data.content.map((b,index)=><Fragment key={b.props.id}>{insertion(index)}<div className={'editable-section '+(selected===b.props.id?'is-selected':'')} onFocusCapture={e=>{setSelected(b.props.id);if((e.target as HTMLElement).closest('[contenteditable]')){setPhotoField(null);setPanel(false);setPagePanel(false)}}} onClickCapture={e=>{if(!(e.target as HTMLElement).closest('[contenteditable],a,button,.editable-photo'))closeInspector();if(selected!==b.props.id)setPhotoField(null);setSelected(b.props.id);if((e.target as HTMLElement).closest('a'))e.preventDefault()}}><div className="section-handle"><IconButton size="sm" variant="outline" bg="bg.panel" onClick={()=>{closeInspector();setSelected(b.props.id);setPanel(true)}} title="Propriétés de la section" aria-label={'Options : '+('title' in b.props?b.props.title:b.props.caption)}>{icon}</IconButton></div><PhotoEditingContext.Provider value={field=>{closeInspector();setSelected(b.props.id);setPhotoField(field)}}><EditingContext.Provider value={props=><Field {...props} dirty={()=>setDirty(true)} commit={(field,value)=>patch(b.props.id,field,value)} select={()=>selectField(b.props.id,props.field)} onImage={index=>{closeInspector();setSelected(b.props.id);setPhotoField('body-image.'+index);setLinkSelection(null);setPanel(false);setPagePanel(false)}}/>}><CatalogContext.Provider value={shop.catalog}><PageContent data={{...data,content:[b]}}/></CatalogContext.Provider></EditingContext.Provider></PhotoEditingContext.Provider></div></Fragment>)}{insertion(data.content.length)}</PageFrame></EditingContext.Provider>}</div>
  {insertAt!==null&&data&&<Inspector title="Ajouter une section" className="library-panel" dock={dockButton} closeLabel="Fermer l’ajout de section" onClose={()=>setInsertAt(null)} focusClose><div className="option-fields"><small>{insertAt===0?'Au début de la page':insertAt===data?.content.length?'À la fin de la page':'Entre les sections '+insertAt+' et '+(insertAt+1)}</small><SectionPicker theme={data.root.props.designTheme} appearance={data.root.props.theme} settings={designs[data.root.props.designTheme]} onInsert={preset=>addSection(preset,insertAt)}/></div></Inspector>}
- {designPanel&&data&&<Inspector title={themeNames[data.root.props.designTheme]} context="Design" label="Design" className="design-panel" dock={dockButton} closeLabel="Fermer le design" onClose={()=>setDesignPanel(false)} focusClose>
+ {toolbarPanel==='shop'&&<Inspector title="Catalogue Stripe" context="Boutique" dock={dockButton}
+   closeLabel="Fermer la boutique" onClose={()=>setToolbarPanel(null)} focusClose>
+   <CatalogPanel state={shop} busy={syncing} status={shopStatus} onSync={syncShop}/>
+ </Inspector>}
+ {designPanel&&data&&<Inspector title={themeNames[data.root.props.designTheme]} context="Design" label="Design" className="design-panel" dock={dockButton} closeLabel="Fermer le design" onClose={()=>setToolbarPanel(null)} focusClose>
    <DesignPanel theme={data.root.props.designTheme} appearance={data.root.props.theme} settings={designs[data.root.props.designTheme]}
      ready={!!designRevision.current} dirty={designDirty} saving={designSaving} status={designStatus} onTheme={value=>rootPatch('designTheme',value)}
      onAppearance={value=>rootPatch('theme',value)} onSettings={settings=>changeDesign(data.root.props.designTheme,settings)}
@@ -230,6 +255,9 @@ function Editor(){
  {block.type==='Hero'&&control('Composition','variant',[...heroVariants])}
  {block.type==='Section'&&control('Composition','variant',[...sectionVariants])}
  {block.type==='Cards'&&control('Composition','variant',[...cardVariants])}
+ {block.type==='Catalog'&&<PropertySelect label="Collection" value={block.props.collection||'-'}
+   options={[{value:'-',label:'Tous les produits'},...(shop.catalog?.collections??[]).map(item=>({value:item.slug,label:item.title}))]}
+   onChange={value=>patch(block.props.id,'collection',value==='-'?'':value)}/>}
  {block.type==='Products'&&<PropertyChoice label="Composition" value={block.props.variant} values={productVariants}
    onChange={value=>patch(block.props.id,'variant',value)}/>}
  {(block.type==='Section'||(block.type==='Products'&&block.props.variant==='feature'))&&control('Disposition','layout',['centered','split','reverse'])}<div className="inspector-pair">
