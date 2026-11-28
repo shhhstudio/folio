@@ -42,11 +42,11 @@ Use **Pages → + → Modèle** to start a draft with that template’s sections
 
 Use **Design → Styles** to adjust the named palette roles and their light and dark values, heading and body fonts, heading scale, vertical spacing, width, corners and grain. The preview updates as you edit. **Enregistrer le design** writes the overrides to `content/design.json`, which applies to every page using that template in this project. Commit that file with the site content. Section color choices show palette names and swatches in the active appearance. Renaming a role preserves the sections that use it, and custom tones get automatic contrasting text. Use the main **Enregistrer** button to save the current page’s template choice, appearance and content.
 
-The **+ between sections** opens the visual library. Browse or search the 17 compositions across text, photos, collections and contact. Each preview uses the current page’s design. After inserting, the properties panel can change composition, width, spacing, color, and the illustration. Text is editable on the page. Click a photo to replace it or update the alternative text.
+The **+ between sections** opens the visual library. Browse or search the compositions for text, photos, collections, contact and shops. Each preview uses the current page’s design. After inserting, the properties panel can change composition, width, spacing, color, and the illustration. Text is editable on the page. Click a photo to replace it or update the alternative text.
 
 In Storybook, **Themes → Templates** shows the five starting pages and the full library. **Editor → Design** and **Editor → Contrôles → Insertion** demonstrate the live controls.
 
-To compare the five templates on identical content, run `npm run build` and `node scripts/compare.mjs /absolute/path/to/new-comparison-folder` from the Folio repository. The output includes an index and five standalone static sites, each with a hero and all 17 library sections. The local editor also serves each specimen at `/folio-preview/<theme>/compare/`.
+To compare the five templates on identical content, run `npm run build` and `node scripts/compare.mjs /absolute/path/to/new-comparison-folder` from the Folio repository. The output includes an index and five standalone static sites, each with a hero and all library sections. The local editor also serves each specimen at `/folio-preview/<theme>/compare/`.
 
 On a visitor page, the header uses the configured navigation. At small widths it folds into a native Menu disclosure, and the footer repeats the same destinations as a site map. Edit navigation once in the page inspector. The local editor has its own `/edit/` address.
 
@@ -65,7 +65,27 @@ netlify.toml            # static deployment configuration
 
 The editor, renderer, themes, schema and Storybook belong to this repository. Each consuming site has its own Git repository. Site content and personal photographs are never needed by Folio itself.
 
-Sections: Hero, Text & visual, Cards, Photo, Links and continuous Markdown Article. Shared choices: tone, layout, spacing, width, illustration, anchor and up to two calls to action. Text has a single editing surface, on the page; contextual panels edit structure and presentation.
+Sections include Hero, Text & visual, Cards, Photo, Links, Markdown Article and Products. Shared choices: tone, layout, spacing, width, illustration, anchor and up to two calls to action. Text has a single editing surface, on the page; contextual panels edit structure and presentation.
+
+## Sell with hosted checkout
+
+1. Create a payment link in your provider dashboard. [Stripe Payment Links](https://docs.stripe.com/payment-links/create), [Mollie Payment Links](https://docs.mollie.com/docs/payment-links) and [PayPal Payment Links](https://developer.paypal.com/payment-links-buttons/overview) all work. For repeat sales with Mollie, select **Reusable**.
+2. In Folio, select **Boutique** or **Fiche produit** when creating a page. On an existing page, use the **+** between sections and choose a block from **Boutique**. Edit the name, description and button text on the page. Click a photo to replace it.
+3. Open the product in the inspector and paste its **Lien de paiement**. Enter the price and currency as they appear at checkout. Save the page and build it as usual.
+
+Folio renders ordinary checkout links in the static site. The provider controls the amount the customer pays, the currency and the checkout options. Leave the price empty to show the price only at checkout. A product with an empty link has no purchase button on the published page.
+
+For larger catalogs, create a page with one **Featured product** section and select that page from the item’s **Page du produit** field in the grid. This creates an internal link on the product title.
+
+In Storybook, **Sections → Shop** shows the featured product, product grid and unconfigured states.
+
+## Search and sharing
+
+Use the page/header inspector to edit **Titre SEO**, **Description** and the draft setting. Each page has a canonical URL, share title and description. A single-product page uses its product photo as the share image when available.
+
+Each published build creates `/sitemap.xml` with canonical URLs for indexable pages and advertises it in `/robots.txt`. Existing crawler rules in `public/robots.txt` are kept. Draft pages carry `noindex`. [Google's sitemap guide](https://developers.google.com/search/docs/crawling-indexing/sitemaps/build-sitemap)
+
+The rendered HTML includes Schema.org **Product** and **Offer** microdata when the product has a name, price, currency and checkout link. Use individual product pages for product rich results. Product descriptions, photos, prices and internal links are available in the initial HTML for search and AI crawlers. [Product structured data](https://developers.google.com/search/docs/appearance/structured-data/product-snippet) · [Google's AI search guidance](https://developers.google.com/search/docs/appearance/ai-features)
 
 ## Deploy
 

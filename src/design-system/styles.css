@@ -185,12 +185,34 @@ body{margin:0}
 .ds-question[open] summary::after{content:'−'}
 .ds-question[open] summary{margin-bottom:12px}
 .ds-question .ds-prose{max-width:58ch}
+
+.ds-product-list{display:grid;gap:var(--gap)}
+.ds-products>.ds-container>.ds-illustration{margin-bottom:var(--head-gap)}
+.ds-product{min-width:0}
+.ds-product-title{
+  font:var(--display-weight) calc(clamp(1.7rem,3.2cqw,2.6rem) * var(--type-scale,1))/1.05 var(--sans);
+  letter-spacing:-.04em;text-wrap:balance;overflow-wrap:anywhere
+}
+.products-feature .ds-product-title{font-size:calc(clamp(2rem,5.6cqw,4.75rem) * var(--type-scale,1))}
+.ds-product-price{margin-top:12px;font:600 1.125rem/1.4 var(--body-font);font-variant-numeric:tabular-nums}
+.ds-product .ds-prose{margin-top:16px}
+.ds-checkout{margin-top:24px}
+.products-grid .ds-product-list{grid-template-columns:repeat(var(--columns),minmax(0,1fr))}
+.products-grid .ds-product{display:flex;flex-direction:column;gap:20px}
+.products-grid .ds-product>.ds-media{order:-1}
+.products-grid .ds-copy{text-align:start}
+.products-grid .ds-copy>.ds-prose{margin-inline:0}
+
 @container site (max-width:760px){
   .ds-heading{font-size:calc(clamp(2rem,8.1cqw,3.8rem) * var(--type-scale,1))}
   .hero-split>.ds-container,.collection-feature .ds-cards,.collection-gallery .ds-cards{grid-template-columns:minmax(0,1fr)}
   .collection-feature .ds-card:first-child{grid-row:auto}
   .collection-list .ds-card{grid-template-columns:minmax(0,1fr);gap:8px}
   .hero-billboard img,.collection-gallery .ds-card:nth-child(3n+1) img{aspect-ratio:3/2}
+  .products-grid .ds-product-list{grid-template-columns:repeat(min(2,var(--columns)),minmax(0,1fr))}
+}
+@container site (max-width:500px){
+  .products-grid .ds-product-list{grid-template-columns:minmax(0,1fr)}
 }
 
 /* Section palettes pick their two appearances using the page's color scheme. */

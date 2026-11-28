@@ -4,9 +4,16 @@ html,body{overflow-x:clip}
 .inline-editor,.editor-specimen{
   font:13px/1.5 var(--editor-font);color:var(--editor-ink);background:var(--editor-canvas)
 }
+.inline-editor{
+  --toolbar-space:var(--toolbar-height,56px);
+  --inspector-top:calc(var(--toolbar-space) + var(--editor-edge));
+}
+.inline-editor[data-toolbar-hidden]:not(:has(.edit-top :focus-visible)){--toolbar-space:0px}
+.inline-editor[data-toolbar-hidden]:not(:has(.edit-top :focus-visible))>.edit-top{transform:translateY(-100%)}
 .edit-top,.section-options,.editor-empty{box-sizing:border-box;font:13px/1.5 var(--editor-font)}
 .edit-top{
-  position:relative;z-index:15;display:flex;align-items:center;gap:8px;
+  position:sticky;top:0;z-index:15;display:flex;align-items:center;gap:8px;
+  transition:transform .16s ease-out;
   padding:8px 20px;min-height:56px;background:var(--editor-surface);border-bottom:1px solid var(--editor-border)
 }
 .edit-tools,.edit-actions{display:flex;align-items:center;gap:4px;min-width:0}
@@ -19,7 +26,7 @@ html,body{overflow-x:clip}
 .preview-frame{width:100%;min-width:0;margin-inline:auto;overflow-anchor:none}
 .preview-tablet{width:min(768px,100%);outline:1px solid var(--editor-border)}
 .preview-mobile{width:min(390px,100%);outline:1px solid var(--editor-border)}
-.editable-section{position:relative;outline-offset:-2px;scroll-margin-top:20px}
+.editable-section{position:relative;outline-offset:-2px;scroll-margin-top:var(--inspector-top,20px)}
 .editable-section:is(:hover,.is-selected){outline:1px dashed var(--editor-muted)}
 .section-handle{position:absolute;right:var(--editor-handle-inset);top:12px;z-index:2;opacity:0}
 .editable-section:is(:hover,:focus-within,.is-selected)>.section-handle{opacity:1}
@@ -39,7 +46,7 @@ html,body{overflow-x:clip}
   position:fixed;right:var(--editor-edge);top:var(--inspector-top,72px);z-index:20;
   width:372px;max-width:calc(100% - 2 * var(--editor-edge));
   max-height:calc(100dvh - var(--inspector-top,72px) - var(--editor-edge));
-  display:flex;flex-direction:column
+  display:flex;flex-direction:column;transition:top .16s ease-out
 }
 .panel-left .section-options{left:var(--editor-edge);right:auto}
 .option-fields{
@@ -90,6 +97,7 @@ html,body{overflow-x:clip}
 .editor-empty{display:grid;gap:12px;margin-inline:auto;max-width:480px;padding:40px 20px}
 .editor-empty>*{margin:0;justify-self:start}
 
+@media(prefers-reduced-motion:reduce){.edit-top,.section-options{transition:none}}
 @media(hover:none){.insert-trigger.chakra-button,.section-handle{opacity:1}}
 
 @media(max-width:720px){

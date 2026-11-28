@@ -1,10 +1,10 @@
 import {Editable,EditablePhoto,EditingContext,PreviewImagesContext,WhenEditingOrPresent} from './editable';
-import {useContext,type ReactNode,type CSSProperties} from 'react';
+import {useContext,useId,type ReactNode,type CSSProperties} from 'react';
 import {designVariables,type DesignSettings,type DesignTheme} from './design';
 import Markdown from 'react-markdown';
 import {InlineMarkdown} from './markdown';
-import type { ArticleProps, CommonProps, SectionProps, HeroProps, PhotoProps, CardsProps, LinksProps, PageData } from './schema';
-import {commonDefaults} from './schema';
+import type { ArticleProps, CommonProps, SectionProps, HeroProps, PhotoProps, CardsProps, LinksProps, Product, ProductsProps, PageData } from './schema';
+import {checkoutUrl,commonDefaults,productPrice} from './schema';
 
 export function Discs(){return <svg className="ds-discs" viewBox="0 0 248 100" width="248" height="100" aria-hidden="true"><circle cx="50" cy="50" r="50" fill="var(--blue)"/><circle cx="124" cy="50" r="50" fill="var(--salmon)"/><circle cx="198" cy="50" r="50" fill="var(--yellow)"/><path d="M87 16.4a50 50 0 0 1 0 67.2 50 50 0 0 1 0-67.2z" fill="var(--indigo)"/><path d="M161 16.4a50 50 0 0 1 0 67.2 50 50 0 0 1 0-67.2z" fill="var(--orange)"/></svg>}
 export function Scribble(){return <svg className="ds-scribble" viewBox="0 0 260 180" aria-hidden="true"><path d="M22 130C70 48 233 2 231 35S18 172 12 141 218 28 243 68 86 183 48 166" fill="none" stroke="currentColor" strokeWidth="1.3"/></svg>}
@@ -96,9 +96,74 @@ export function Cards(props:CardsProps) {
 }
 export function Links(props:LinksProps){return <Surface {...props}><header className="ds-section-heading"><h2 className="ds-heading"><Editable field="title" value={props.title}/></h2><WhenEditingOrPresent value={props.label}><p className="ds-label"><Editable field="label" value={props.label}/></p></WhenEditingOrPresent></header><ul className="ds-links">{props.items.map((item,i)=><li key={i}><a href={item.href}><Editable field={`items.${i}.title`} value={item.title}/></a></li>)}</ul><Illustration {...props}/></Surface>}
 export function Article(props:ArticleProps){return <Surface {...props} className="ds-article"><article><header><h2 className="ds-heading"><Editable field="title" value={props.title}/></h2><WhenEditingOrPresent value={props.label}><p className="ds-label"><Editable field="label" value={props.label}/></p></WhenEditingOrPresent></header><Illustration {...props}/><Editable field="body" value={props.body} multiline images><div className="ds-article-body"><Markdown skipHtml components={{h1:({children})=><h2>{children}</h2>,h2:({children})=><h3>{children}</h3>,h3:({children})=><h4>{children}</h4>,h4:({children})=><h5>{children}</h5>,h5:({children})=><h6>{children}</h6>,h6:({children})=><h6>{children}</h6>,img:({src,alt})=><Picture src={typeof src==='string'?src:''} alt={alt||''}/>}}>{props.body}</Markdown></div></Editable></article></Surface>}
-export const components={Article,Hero,Section,Photo,Cards,Links};
+function ProductCard({item,index,featured,sectionHeading}:{
+  item:Product;index:number;featured:boolean;sectionHeading:boolean;
+}) {
+  const editing = useContext(EditingContext);
+  const titleId = useId();
+  const Heading = sectionHeading ? 'h3' : 'h2';
+  const field = `items.${index}`;
+  const hasVisual = item.media !== 'none' && (item.media !== 'image' || item.image || editing);
+  const checkout = checkoutUrl.safeParse(item.href);
+  const href = checkout.success ? checkout.data : '';
+  const hasPrice = item.price !== '' && productPrice.safeParse(item.price).success;
+  const structured = !editing && !!href && hasPrice && Boolean(item.title.trim());
+  const detailUrl = item.detailPage === 'home' ? '/' : item.detailPage && `/${item.detailPage}/`;
+  const title = <Editable field={field+'.title'} value={item.title}/>;
+  const label = <Editable field={field+'.checkoutLabel'} value={item.checkoutLabel.trim() || 'Buy now'}/>;
+  const button = href && <a className="ds-cta ds-cta-solid ds-checkout" href={href} aria-describedby={titleId}
+    itemProp={structured?'url':undefined}>{label}</a>;
+  const price = hasPrice && new Intl.NumberFormat('en', {
+    style:'currency', currency:item.currency, maximumFractionDigits:3,
+  }).format(Number(item.price));
+
+  return <article className={featured ? `ds-product ds-composition${hasVisual ? '' : ' no-media'}` : 'ds-product'}
+    itemScope={structured||undefined} itemType={structured?'https://schema.org/Product':undefined}>
+    {structured && item.media==='image' && item.image && <link itemProp="image" href={item.image}/>}
+    <div className="ds-copy">
+      <Heading id={titleId} className="ds-product-title" itemProp={structured?'name':undefined}>
+        {detailUrl ? <a href={detailUrl}>{title}</a> : title}
+      </Heading>
+      {price && <p className="ds-product-price">{price}</p>}
+      <WhenEditingOrPresent value={item.body}>
+        <div itemProp={structured?'description':undefined}>
+          <Editable field={field+'.body'} value={item.body} multiline><Text>{item.body}</Text></Editable>
+        </div>
+      </WhenEditingOrPresent>
+      {structured ? <div itemProp="offers" itemScope itemType="https://schema.org/Offer">
+        <meta itemProp="price" content={item.price}/>
+        <meta itemProp="priceCurrency" content={item.currency}/>
+        {button}
+      </div> : button || (editing && <span className="ds-cta ds-cta-solid ds-checkout">{label}</span>)}
+    </div>
+    {hasVisual && <div className="ds-media"><Illustration {...item} field={field+'.image'}/></div>}
+  </article>;
+}
+
+export function Products(props:ProductsProps) {
+  const featured = props.variant === 'feature';
+  return <Surface {...props} className={`ds-products products-${props.variant}`}>
+    <WhenEditingOrPresent value={props.title || props.label}>
+      <header className="ds-section-heading">
+        <WhenEditingOrPresent value={props.title}>
+          <h2 className="ds-heading"><Editable field="title" value={props.title}/></h2>
+        </WhenEditingOrPresent>
+        <WhenEditingOrPresent value={props.label}>
+          <p className="ds-label"><Editable field="label" value={props.label}/></p>
+        </WhenEditingOrPresent>
+      </header>
+    </WhenEditingOrPresent>
+    <Illustration {...props}/>
+    <div className="ds-product-list" style={{'--columns':Math.max(1,Math.min(props.items.length,3))} as CSSProperties}>
+      {props.items.map((item,index)=><ProductCard key={index} item={item} index={index} featured={featured}
+        sectionHeading={Boolean(props.title.trim())}/>)}
+    </div>
+  </Surface>;
+}
+
+export const components={Article,Hero,Section,Photo,Cards,Links,Products};
 export function PageContent({data}:{data:PageData}){return <>{data.content.map(block=>{
- switch(block.type){case 'Article':return <Article key={block.props.id} {...block.props}/>;case 'Hero':return <Hero key={block.props.id} {...block.props}/>;case 'Section':return <Section key={block.props.id} {...block.props}/>;case 'Photo':return <Photo key={block.props.id} {...block.props}/>;case 'Cards':return <Cards key={block.props.id} {...block.props}/>;case 'Links':return <Links key={block.props.id} {...block.props}/>;}
+ switch(block.type){case 'Article':return <Article key={block.props.id} {...block.props}/>;case 'Hero':return <Hero key={block.props.id} {...block.props}/>;case 'Section':return <Section key={block.props.id} {...block.props}/>;case 'Photo':return <Photo key={block.props.id} {...block.props}/>;case 'Cards':return <Cards key={block.props.id} {...block.props}/>;case 'Links':return <Links key={block.props.id} {...block.props}/>;case 'Products':return <Products key={block.props.id} {...block.props}/>;}
 })}</>}
 export function PageFrame({
   children,designTheme='neutral',siteName='Your site',location='Independent website',theme='light',

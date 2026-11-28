@@ -143,3 +143,51 @@ test('the five comparison pages use identical section and navigation data',()=>{
   for(const link of [...data.root.props.navigation,...data.content[0].props.actions])assert.ok(anchors.has(link.href));
  }
 });
+
+test('shop renders hosted checkout and product microdata from the same price',async()=>fixture(async config=>{
+ const initial=await readContent(config);
+ const featured=newSection('product','print');
+ const grid=newSection('shop','shop');
+ const href='https://buy.stripe.com/example?source=shop&item=print';
+ const item=featured.props.items[0];
+ assert.equal(item.href,'');
+ featured.props.items[0]={...item,href,price:'35.50',currency:'EUR'};
+ grid.props.items[0].detailPage='atlantic-print';
+ const data=pageSchema.parse({...initial.data,content:[...initial.data.content,featured,grid]});
+ const html=await renderPage(data,config);
+ assert.match(html,/itemtype="https:\/\/schema\.org\/Product"/i);
+ assert.match(html,/itemprop="offers" itemscope="" itemtype="https:\/\/schema\.org\/Offer"/i);
+ assert.match(html,/itemprop="price" content="35\.50"/i);
+ assert.match(html,/itemprop="priceCurrency" content="EUR"/i);
+ assert.match(html,/€35\.50/);
+ assert.match(html,/href="https:\/\/buy\.stripe\.com\/example\?source=shop&amp;item=print"/);
+ assert.match(html,/href="\/atlantic-print\/">Atlantic morning<\/a>/);
+ assert.equal((html.match(/class="ds-cta ds-cta-solid ds-checkout"/g)||[]).length,1);
+ assert.doesNotMatch(html,/<script|<form[^>]+charge|contenteditable/);
+ for(const invalid of ['/pay','http://checkout.example.com/pay','https://','https://user:secret@checkout.example.com/pay']){
+  item.href=invalid;featured.props.items[0]=item;
+  assert.equal(pageSchema.safeParse({...initial.data,content:[...initial.data.content,featured]}).success,false);
+ }
+}));
+
+test('published builds list canonical pages and preserve custom crawler rules',async()=>fixture(async config=>{
+ const live=await createPage(config,'atlantic-print','Atlantic morning','product');
+ assert.deepEqual(live.data.content.map(block=>block.type),['Hero','Products']);
+ const draft=await createPage(config,'draft-print','Unreleased print');
+ const page=await readContent(config,live.slug);
+ page.data.root.props.draft=false;
+ await saveContent(config,live.slug,page.data,page.revision);
+ await writeFile(path.join(config.publicDir,'robots.txt'),'User-agent: ExampleCrawler\nDisallow: /internal/\n');
+ await buildSite(config);
+ const xml=await readFile(path.join(config.outDir,'sitemap.xml'),'utf8');
+ assert.match(xml,/<loc>https:\/\/example\.com\/atlantic-print\/<\/loc>/);
+ assert.doesNotMatch(xml,new RegExp(draft.slug));
+ const robots=await readFile(path.join(config.outDir,'robots.txt'),'utf8');
+ assert.match(robots,/Disallow: \/internal\//);
+ assert.match(robots,/Sitemap: https:\/\/example\.com\/sitemap\.xml/);
+ const productPage=await readFile(path.join(config.outDir,live.slug,'index.html'),'utf8');
+ assert.match(productPage,/property="og:image" content="https:\/\/example\.com\/folio-assets\/starter\/coast.webp"/);
+ assert.doesNotMatch(productPage,/name="robots" content="noindex"/);
+ const draftPage=await readFile(path.join(config.outDir,draft.slug,'index.html'),'utf8');
+ assert.match(draftPage,/name="robots" content="noindex"/);
+}));

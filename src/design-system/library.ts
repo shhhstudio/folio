@@ -1,4 +1,4 @@
-import {articleDefaults, cardsDefaults, linksDefaults, photoDefaults, sectionDefaults} from './presets';
+import {articleDefaults, cardsDefaults, linksDefaults, photoDefaults, productDefaults, productsDefaults, sectionDefaults} from './presets';
 import type {PageData} from './schema';
 
 export const photos = {
@@ -11,7 +11,13 @@ const item = (title: string, body: string, visual = {media: 'none', image: '', a
 }, href = '') => ({title, body, href, ...visual});
 const mail = {label: 'Send an email', href: 'mailto:hello@example.com', variant: 'solid'} as const;
 
-export const sectionCategories = ['Text', 'Images', 'Collections', 'Contact'] as const;
+export const shopPageTemplates = {
+  product: 'Fiche produit',
+  shop: 'Boutique',
+} as const;
+export type ShopPageTemplate = keyof typeof shopPageTemplates;
+
+export const sectionCategories = ['Text', 'Images', 'Collections', 'Contact', 'Shop'] as const;
 type Category = typeof sectionCategories[number];
 type Block = Exclude<PageData['content'][number], {type: 'Hero'}>;
 type SectionPreset = {name: string; category: Category; block: Block};
@@ -109,6 +115,21 @@ export const sectionLibrary = {
   links: {name: 'Links', category: 'Contact', block: {type: 'Links', props: {
     ...linksDefaults, id: '', media: 'none', tone: 'paper', label: '', title: 'Find me elsewhere',
     items: [{title: 'Email', href: 'mailto:hello@example.com'}, {title: 'Home', href: '/'}],
+  }}},
+  product: {name: 'Featured product', category: 'Shop', block: {type: 'Products', props: {
+    ...productsDefaults, id: '', items: [{
+      ...productDefaults, ...photos.coast, title: 'Atlantic morning',
+      body: 'An A3 print on matte paper, from the Atlantic coast series.',
+      price: '35',
+    }],
+  }}},
+  shop: {name: 'Product grid', category: 'Shop', block: {type: 'Products', props: {
+    ...productsDefaults, id: '', variant: 'grid', layout: 'centered', title: 'Print shop',
+    items: [
+      {...productDefaults, ...photos.coast, title: 'Atlantic morning', price: '35', body: 'An A3 print on matte paper.'},
+      {...productDefaults, ...photos.city, title: 'The way home', price: '28', body: 'An A4 print from Lisbon.'},
+      {...productDefaults, ...photos.studio, title: 'Window light', price: '28', body: 'An A4 print from the studio.'},
+    ],
   }}},
 } satisfies Record<string, SectionPreset>;
 export type SectionPresetId = keyof typeof sectionLibrary;

@@ -1,6 +1,6 @@
 # Comparatif des cinq thèmes Folio
 
-Le même site de démonstration, *Out walking*, est décliné sur les cinq thèmes. Le texte, les photos, les liens et les 18 sections sont identiques. La page comprend le hero et chacune des 17 compositions de la bibliothèque. Le contenu et l’ordre des sections sont vérifiés par les tests.
+Le même site de démonstration, *Out walking*, est décliné sur les cinq thèmes. Le texte, les photos, les liens et les sections sont identiques. La page comprend le hero et chacune des compositions de la bibliothèque. Le contenu et l’ordre des sections sont vérifiés par les tests.
 
 | Thème | Accès local | Ce que le comparatif permet de vérifier |
 | --- | --- | --- |

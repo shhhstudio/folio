@@ -107,3 +107,13 @@ test('MCP composes a draft using the shared palette and guards against stale wri
  assert.match(html,/--palette-blue-dark:#253d2b;--palette-blue-dark-ink:#ffffff/);
  assert.match(html,/composition-cta/);
 }));
+
+test('MCP discovers shop presets and can configure hosted checkout',async()=>session(async({call})=>{
+ const design=await call('folio_get_design');
+ assert.ok(design.sections.some(({preset,type})=>preset==='shop'&&type==='Products'));
+ const initial=await call('folio_read_page');
+ const result=await call('folio_add_section',{revision:initial.revision,index:1,preset:'product',type:'Products',props:{
+  items:[{title:'Atlantic morning',body:'An A3 print.',href:'https://checkout.example.com/print',price:'35',currency:'EUR'}],
+ }});
+ assert.equal(result.data.content[1].props.items[0].href,'https://checkout.example.com/print');
+}));

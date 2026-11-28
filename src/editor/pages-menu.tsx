@@ -1,23 +1,25 @@
 import {Button, Flex, IconButton, Text} from '@chakra-ui/react';
 import {useState} from 'react';
 import {designThemes, themeNames, type DesignTheme} from '../design-system/design';
+import {shopPageTemplates, type ShopPageTemplate} from '../design-system/library';
 import {pageAddress} from './page-address';
 import {PropertyInput} from './property-field';
 import {PropertySelect} from './property-select';
 import './pages-menu.css';
 
+export type PageTemplate = DesignTheme | ShopPageTemplate;
 export type EditorPage = {slug: string; title: string};
 
 export function PagesMenu({pages, current, loading = false, creating = false, error = '', onCreate, onNavigate, onDelete}: {
   pages: EditorPage[]; current: string; loading?: boolean; creating?: boolean; error?: string;
-  onCreate: (title: string, slug: string, template?: DesignTheme) => void;
+  onCreate: (title: string, slug: string, template?: PageTemplate) => void;
   onNavigate: (slug: string) => void;
   onDelete?: (slug: string) => void;
 }) {
   const [mode, setMode] = useState<'list' | 'create'>('list');
   const [title, setTitle] = useState('');
   const [address, setAddress] = useState('');
-  const [template, setTemplate] = useState<DesignTheme | ''>('');
+  const [template, setTemplate] = useState<PageTemplate | ''>('');
   const slug = pageAddress(address || title);
 
   return <div className="editor-pages">
@@ -50,8 +52,9 @@ export function PagesMenu({pages, current, loading = false, creating = false, er
       <PropertyInput label="Adresse" value={address} placeholder={pageAddress(title) || 'a-propos'}
         onChange={event => setAddress(event.target.value)} disabled={creating}/>
       <PropertySelect label="Modèle" value={template || 'simple'} disabled={creating}
-        options={[{value: 'simple', label: 'Page simple'}, ...designThemes.map(value => ({value, label: themeNames[value]}))]}
-        onChange={value => setTemplate(value === 'simple' ? '' : value as DesignTheme)}/>
+        options={[{value: 'simple', label: 'Page simple'}, ...Object.entries(shopPageTemplates).map(([value,label]) => ({value,label})),
+          ...designThemes.map(value => ({value, label: themeNames[value]}))]}
+        onChange={value => setTemplate(value === 'simple' ? '' : value as PageTemplate)}/>
       <Text color="fg.muted" textStyle="xs">{slug ? '/' + slug + '/' : 'L’adresse est créée à partir du nom.'}</Text>
       {error && <Text color="fg.error" textStyle="sm" role="alert">{error}</Text>}
       <Button type="submit" size="sm" loading={creating} disabled={!title.trim() || !slug}>Créer la page</Button>

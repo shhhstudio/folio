@@ -1,7 +1,7 @@
 import {Stack, SegmentGroup, Text} from '@chakra-ui/react';
 import {useId} from 'react';
 
-const labels:Record<string,string>={centered:'Centrée',split:'Texte / visuel',reverse:'Visuel / texte',compact:'Serré',normal:'Normal',airy:'Aéré',wide:'Large',reading:'Lecture',none:'Aucun',discs:'Disques',scribble:'Trait',image:'Photo',light:'Clair',dark:'Sombre',auto:'Système',solid:'Bouton plein',link:'Lien discret'};
+const labels:Record<string,string>={feature:'À la une',grid:'Grille',centered:'Centrée',split:'Texte / visuel',reverse:'Visuel / texte',compact:'Serré',normal:'Normal',airy:'Aéré',wide:'Large',reading:'Lecture',none:'Aucun',discs:'Disques',scribble:'Trait',image:'Photo',light:'Clair',dark:'Sombre',auto:'Système',solid:'Bouton plein',link:'Lien discret'};
 
 export function PropertyChoice({label, value, values, onChange}: {
   label: string;

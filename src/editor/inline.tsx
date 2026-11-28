@@ -2,10 +2,11 @@ import {Button, IconButton} from '@chakra-ui/react';
 import {EditorProvider} from './editor-provider';
 import {EditorMenu} from './editor-menu';
 import {PropertyCheckbox, PropertyInput, PropertyTextarea} from './property-field';
+import {ProductProperties} from './product-properties';
 import {markdownImages,replaceMarkdownImage} from './markdown-source';
 import {DeviceControl,type PreviewDevice} from './device-control';
 import {InsertControl,SectionPicker} from './insert-control';
-import {PagesMenu} from './pages-menu';
+import {PagesMenu,type PageTemplate} from './pages-menu';
 import {pageAddress} from './page-address';
 import {PropertyList} from './property-list';
 import {PropertySelect} from './property-select';
@@ -15,9 +16,10 @@ import {Fragment,useEffect,useRef,useState,type CSSProperties} from 'react';
 import {InlineField as Field} from './inline-field';
 import {PageFrame,PageContent} from '../design-system/components';
 import {EditingContext,PhotoEditingContext} from '../design-system/editable';
-import {cardVariants,heroVariants,pageSchema,sectionVariants,type PageData} from '../design-system/schema';
+import {cardVariants,heroVariants,pageSchema,productVariants,sectionVariants,type PageData} from '../design-system/schema';
 import {designLibrarySchema,themeNames,resolvePalette,type DesignLibrary,type DesignTheme,type DesignSettings} from '../design-system/design';
 import {newSection,type SectionPresetId} from '../design-system/library';
+import {productDefaults} from '../design-system/presets';
 import {DesignPanel} from './design-panel';
 import {PaletteSelect} from './palette-select';
 import {ImageField} from './image-field';
@@ -77,13 +79,33 @@ function Editor(){
    return ()=>query.removeEventListener('change',update);
  },[]);
  const [device,setDevice]=useState<PreviewDevice>('desktop');
- const [panelSide,setPanelSide]=useState<'left'|'right'>('right'),[panelTop,setPanelTop]=useState(72);
- useEffect(()=>{const update=()=>{const bottom=document.querySelector('.edit-top')?.getBoundingClientRect().bottom||0;setPanelTop(Math.max(20,bottom+20))};update();window.addEventListener('scroll',update,{passive:true});window.addEventListener('resize',update);return()=>{window.removeEventListener('scroll',update);window.removeEventListener('resize',update)}},[]);
+ const [panelSide,setPanelSide]=useState<'left'|'right'>('right');
+ const toolbar=useRef<HTMLElement>(null);
+ const [toolbarHeight,setToolbarHeight]=useState(56);
+ const [scrollingDown,setScrollingDown]=useState(false);
+ useEffect(()=>{
+   const element=toolbar.current;
+   if(!element)return;
+   const measure=()=>setToolbarHeight(element.offsetHeight);
+   const observer=new ResizeObserver(measure);
+   observer.observe(element);
+   measure();
+   let previousY=Math.max(0,window.scrollY);
+   const update=()=>{
+     const y=Math.max(0,window.scrollY);
+     if(y<=element.offsetHeight)setScrollingDown(false);
+     else if(Math.abs(y-previousY)<6)return;
+     else setScrollingDown(y>previousY);
+     previousY=y;
+   };
+   window.addEventListener('scroll',update,{passive:true});
+   return()=>{observer.disconnect();window.removeEventListener('scroll',update)};
+ },[]);
  function closeInspector(){setDesignPanel(false);setInsertAt(null);setPanel(false);setPagePanel(false);setPhotoField(null);setLinkSelection(null)}
  const dockButton=<IconButton size="2xs" variant="ghost" className="dock-panel" aria-label={panelSide==='right'?'Placer le panneau à gauche':'Placer le panneau à droite'} title={panelSide==='right'?'Placer à gauche':'Placer à droite'} onClick={()=>setPanelSide(panelSide==='right'?'left':'right')}><svg width="15" height="15" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.3" aria-hidden="true"><rect x="2.5" y="3.5" width="15" height="13" rx="1.5"/><path d={panelSide==='right'?'M7 4v12M10 10h5m-3-2-2 2 2 2':'M13 4v12M5 10h5m-2-2 2 2-2 2'}/></svg></IconButton>;
 
  const [linkSelection,setLinkSelection]=useState<{scope:string;group:string;index:number}|null>(null);
- function selectField(scope:string,field:string){setDesignPanel(false);setInsertAt(null);const match=/^(navigation|actions|items)\.(\d+)\.(title|label)$/.exec(field);if(match){setLinkSelection({scope,group:match[1],index:Number(match[2])});setPhotoField(null);setPanel(false);setPagePanel(false)}else setLinkSelection(null)}
+ function selectField(scope:string,field:string){setDesignPanel(false);setInsertAt(null);const match=/^(navigation|actions|items)\.(\d+)\.(title|label|checkoutLabel)$/.exec(field);if(match){setLinkSelection({scope,group:match[1],index:Number(match[2])});setPhotoField(null);setPanel(false);setPagePanel(false)}else setLinkSelection(null)}
  function selectLink(scope:string,group:string,index:number){setDesignPanel(false);setLinkSelection({scope,group,index});setPhotoField(null);setPanel(false);setPagePanel(false)}
  const [photoField,setPhotoField]=useState<string|null>(null);
  const leaveConfirmed=useRef(false);
@@ -104,13 +126,15 @@ function Editor(){
    }).then(setPages).catch(error=>setPageError(error.message)).finally(()=>setPagesLoading(false));
  },[]);
  async function deletePage(slug:string){if(!confirm('Supprimer cette page ? Elle sera conservée dans les archives locales.'))return;try{const r=await fetch('/api/pages',{method:'DELETE',headers:{'Content-Type':'application/json','X-Studio-Request':'1'},body:JSON.stringify({slug})});const result=await r.json();if(!r.ok)throw Error(result.error||'Suppression impossible');if(slug===pageSlug){location.href='/edit/';return}setPages(p=>p.filter(page=>page.slug!==slug));setPageError('')}catch(e){setPageError(e instanceof Error?e.message:'Suppression impossible')}}
- async function newPage(title:string,address:string,template?:DesignTheme){if(creatingPage)return;setPageError('');const slug=pageAddress(address||title);if(!title.trim()||!slug){setPageError('Indique un titre et une adresse.');return}if((dirty||designDirty)&&!confirm('Quitter cette page sans enregistrer ?'))return;setCreatingPage(true);try{const r=await fetch('/api/pages',{method:'POST',headers:{'Content-Type':'application/json','X-Studio-Request':'1'},body:JSON.stringify({slug,title:title.trim(),template})});const result=await r.json();if(!r.ok)throw Error(result.error||'Création impossible');leaveConfirmed.current=true;location.href='/edit/?page='+encodeURIComponent(result.slug)}catch(e){setPageError(e instanceof Error?e.message:'Création impossible');setCreatingPage(false)}}
+ async function newPage(title:string,address:string,template?:PageTemplate){if(creatingPage)return;setPageError('');const slug=pageAddress(address||title);if(!title.trim()||!slug){setPageError('Indique un titre et une adresse.');return}if((dirty||designDirty)&&!confirm('Quitter cette page sans enregistrer ?'))return;setCreatingPage(true);try{const r=await fetch('/api/pages',{method:'POST',headers:{'Content-Type':'application/json','X-Studio-Request':'1'},body:JSON.stringify({slug,title:title.trim(),template})});const result=await r.json();if(!r.ok)throw Error(result.error||'Création impossible');leaveConfirmed.current=true;location.href='/edit/?page='+encodeURIComponent(result.slug)}catch(e){setPageError(e instanceof Error?e.message:'Création impossible');setCreatingPage(false)}}
 
  function addSection(preset:SectionPresetId,index:number){
    if(!current.current||current.current.content.length>=100)return;
    const next=structuredClone(current.current),id=crypto.randomUUID();
    next.content.splice(index,0,newSection(preset,id));
-   change(next);closeInspector();setSelected(id);setPanel(true);
+   change(next);closeInspector();setSelected(id);
+   if(preset==='product')setLinkSelection({scope:id,group:'items',index:0});
+   else setPanel(true);
    requestAnimationFrame(()=>document.querySelectorAll('.editable-section')[index]?.scrollIntoView({block:'center'}));
  }
  function rootPatch(field:string,value:unknown){if(!current.current)return;const next=structuredClone(current.current);const parts=field.split('.');let object=next.root.props as unknown as Record<string,unknown>;for(const key of parts.slice(0,-1))object=object[key] as Record<string,unknown>;object[parts.at(-1)!]=value;change(next)}
@@ -130,7 +154,9 @@ function Editor(){
    if(!snapshot||saving)return;
    setSaving(true);setSaveError('');setSaveConflict(false);
    try{
-     const page=pageSchema.parse(snapshot);
+     const validated=pageSchema.safeParse(snapshot);
+     if(!validated.success)throw Error(validated.error.issues[0].message);
+     const page=validated.data;
      const response=await fetch(endpoint,{method:'PUT',headers:{'Content-Type':'application/json','X-Studio-Request':'1','If-Match':revision.current},body:JSON.stringify(page)});
      if(response.status===409){
        setSaveConflict(true);
@@ -149,7 +175,7 @@ function Editor(){
  function download(){(document.activeElement as HTMLElement)?.blur();const url=URL.createObjectURL(new Blob([JSON.stringify(current.current,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download=pageSlug+'.json';a.click();URL.revokeObjectURL(url)}
  function duplicateSection(index:number){if(!current.current)return;const next=structuredClone(current.current);if(next.content[index].type==='Hero')return;const b=structuredClone(next.content[index]);b.props.id=crypto.randomUUID();b.props.anchor='';next.content.splice(index+1,0,b);change(next);setSelected(b.props.id)}
  const block=data?.content.find(b=>b.props.id===selected);
- const sectionNames={Hero:'Hero',Section:'Composition',Cards:'Cartes',Photo:'Photo',Links:'Liens',Article:'Article'};
+ const sectionNames={Hero:'Hero',Section:'Composition',Cards:'Cartes',Photo:'Photo',Links:'Liens',Article:'Article',Products:'Boutique'};
  const theme=data?.root.props.designTheme??'neutral';
  const palette=resolvePalette(theme,designs[theme]);
  const dark=data?.root.props.theme==='dark'||(data?.root.props.theme==='auto'&&systemDark);
@@ -163,7 +189,8 @@ function Editor(){
  }
  const insertion=(index:number)=><InsertControl index={index} open={insertAt===index} onToggle={()=>{if((data?.content.length??0)<100)setInsertAt(insertAt===index?null:index)}}/>;
 
- return <div className={'inline-editor panel-'+panelSide} style={{'--inspector-top':panelTop+'px'} as CSSProperties} onClickCapture={e=>{const target=e.target as HTMLElement;if(target.closest('.insert-trigger')){closeInspector()}if(target.closest('[contenteditable] a, a [contenteditable]'))e.preventDefault()}}><header className="edit-top"><div className="edit-tools"><IconButton asChild size="sm" variant="ghost"><a href={pageSlug==='home'?'/':'/'+pageSlug+'/'} aria-label="Voir le site" title="Voir le site"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true"><path d="M4 12 12 4M6 4h6v6"/></svg></a></IconButton><EditorMenu label="Pages" open={menu==='pages'} onOpenChange={open=>toggleMenu('pages',open)}><PagesMenu pages={pages} loading={pagesLoading} current={pageSlug} creating={creatingPage} error={pageError} onCreate={newPage} onDelete={deletePage} onNavigate={slug=>{if((dirty||designDirty)&&!confirm('Quitter sans enregistrer ?'))return;leaveConfirmed.current=true;location.href='/edit/?page='+encodeURIComponent(slug)}}/></EditorMenu><EditorMenu label="Sections" open={menu==='sections'} onOpenChange={open=>toggleMenu('sections',open)}>{data&&<PropertyList label="Sections de la page" items={data.content.map(b=>({id:b.props.id,type:b.type,title:'title' in b.props?b.props.title:b.props.caption||'Photographie'}))} canRemove={item=>item.type!=='Hero'} canDuplicate={item=>item.type!=='Hero'} onChange={items=>{if(!current.current)return;const next=structuredClone(current.current);next.content=items.map(item=>next.content.find(b=>b.props.id===item.id)!);change(next);closeInspector()}} onSelect={i=>{closeMenus();const b=data.content[i];setSelected(b.props.id);setPagePanel(false);setPhotoField(null);setLinkSelection(null);setPanel(true);document.querySelectorAll('.editable-section')[i]?.scrollIntoView({block:'start'})}} onDuplicate={i=>{if(data.content[i].type!=='Hero')duplicateSection(i)}}/>}</EditorMenu><Button size="sm" px="2.5" variant="ghost" className="design-trigger" type="button" aria-expanded={designPanel} disabled={!data} onClick={()=>{closeMenus();closeInspector();setDesignPanel(!designPanel)}}>Design</Button></div><DeviceControl value={device} onChange={setDevice}/><span role="status" className={'edit-status '+(saveError?'has-error':'')}>{saveError||(dirty?'Page non enregistrée':designDirty?'Design non enregistré':status)}{saveError&&saveConflict&&<Button size="2xs" variant="plain" textDecoration="underline" onClick={download}>Télécharger le brouillon</Button>}</span><div className="edit-actions"><Button size="sm" variant="ghost" disabled={!historySize} onClick={undo}>Annuler</Button><Button size="sm" disabled={!data} loading={saving} onClick={save}>Enregistrer</Button></div></header>
+ return <div className={'inline-editor panel-'+panelSide} data-toolbar-hidden={scrollingDown&&menu===null?true:undefined}
+    style={{'--toolbar-height':toolbarHeight+'px'} as CSSProperties} onClickCapture={e=>{const target=e.target as HTMLElement;if(target.closest('.insert-trigger')){closeInspector()}if(target.closest('[contenteditable] a, a [contenteditable]'))e.preventDefault()}}><header ref={toolbar} className="edit-top"><div className="edit-tools"><IconButton asChild size="sm" variant="ghost"><a href={pageSlug==='home'?'/':'/'+pageSlug+'/'} aria-label="Voir le site" title="Voir le site"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true"><path d="M4 12 12 4M6 4h6v6"/></svg></a></IconButton><EditorMenu label="Pages" open={menu==='pages'} onOpenChange={open=>toggleMenu('pages',open)}><PagesMenu pages={pages} loading={pagesLoading} current={pageSlug} creating={creatingPage} error={pageError} onCreate={newPage} onDelete={deletePage} onNavigate={slug=>{if((dirty||designDirty)&&!confirm('Quitter sans enregistrer ?'))return;leaveConfirmed.current=true;location.href='/edit/?page='+encodeURIComponent(slug)}}/></EditorMenu><EditorMenu label="Sections" open={menu==='sections'} onOpenChange={open=>toggleMenu('sections',open)}>{data&&<PropertyList label="Sections de la page" items={data.content.map(b=>({id:b.props.id,type:b.type,title:'title' in b.props?b.props.title:b.props.caption||'Photographie'}))} canRemove={item=>item.type!=='Hero'} canDuplicate={item=>item.type!=='Hero'} onChange={items=>{if(!current.current)return;const next=structuredClone(current.current);next.content=items.map(item=>next.content.find(b=>b.props.id===item.id)!);change(next);closeInspector()}} onSelect={i=>{closeMenus();const b=data.content[i];setSelected(b.props.id);setPagePanel(false);setPhotoField(null);setLinkSelection(null);setPanel(true);document.querySelectorAll('.editable-section')[i]?.scrollIntoView({block:'start'})}} onDuplicate={i=>{if(data.content[i].type!=='Hero')duplicateSection(i)}}/>}</EditorMenu><Button size="sm" px="2.5" variant="ghost" className="design-trigger" type="button" aria-expanded={designPanel} disabled={!data} onClick={()=>{closeMenus();closeInspector();setDesignPanel(!designPanel)}}>Design</Button></div><DeviceControl value={device} onChange={setDevice}/><span role="status" className={'edit-status '+(saveError?'has-error':'')}>{saveError||(dirty?'Page non enregistrée':designDirty?'Design non enregistré':status)}{saveError&&saveConflict&&<Button size="2xs" variant="plain" textDecoration="underline" onClick={download}>Télécharger le brouillon</Button>}</span><div className="edit-actions"><Button size="sm" variant="ghost" disabled={!historySize} onClick={undo}>Annuler</Button><Button size="sm" disabled={!data} loading={saving} onClick={save}>Enregistrer</Button></div></header>
  {!data&&<div className="editor-empty" role={status==='Chargement…'?'status':'alert'}>
    <p>{status}</p>{status!=='Chargement…'&&<Button size="sm" onClick={()=>location.reload()}>Réessayer</Button>}
  </div>}
@@ -176,17 +203,36 @@ function Editor(){
      onSave={saveDesign}/>
  </Inspector>}
  {pagePanel&&data&&<Inspector title="Navigation et SEO" context="Page" label="Page et navigation" dock={dockButton} onClose={()=>setPagePanel(false)}><div className="option-fields"><PropertyList label="Navigation" items={data.root.props.navigation} onSelect={i=>selectLink('root','navigation',i)} onChange={items=>rootPatch('navigation',items)} onAdd={()=>rootPatch('navigation',[...data.root.props.navigation,{title:'New link',href:'/'}])} limit={12}/><PropertyInput label="Titre SEO" value={data.root.props.title} onChange={e=>rootPatch('title',e.target.value)}/><PropertyTextarea label="Description" value={data.root.props.description} onChange={e=>rootPatch('description',e.target.value)}/><PropertyCheckbox label="Brouillon (noindex)" checked={data.root.props.draft} onChange={value=>rootPatch('draft',value)}/><small>Ces liens s’affichent dans le menu et le pied de page.</small></div></Inspector>}
- {linkSelection&&data&&(()=>{const owner=linkSelection.scope==='root'?data.root.props:data.content.find(b=>b.props.id===linkSelection.scope)?.props;const entries=owner&&(owner as unknown as Record<string,unknown>)[linkSelection.group] as {title?:string;label?:string;href:string;variant?:string}[]|undefined;const item=entries?.[linkSelection.index];if(!item)return null;const card=data.content.find(b=>b.props.id===linkSelection.scope);const cardItem=card?.type==='Cards'&&linkSelection.group==='items'?card.props.items[linkSelection.index]:null;const update=(field:string,value:string)=>{const path=linkSelection.group+'.'+linkSelection.index+'.'+field;linkSelection.scope==='root'?rootPatch(path,value):patch(linkSelection.scope,path,value)};return <Inspector title={item.title||item.label||'Lien'} context={linkSelection.scope==='root'?'Page':'Section'} label="Propriétés du lien"
-    dock={dockButton} closeLabel="Fermer le lien" onClose={()=>setLinkSelection(null)}
-    onBack={()=>{if(linkSelection.scope==='root')setPagePanel(true);else{setSelected(linkSelection.scope);setPanel(true)}setLinkSelection(null)}}>
-    <div className="option-fields">{cardItem&&<PropertySelect label="Illustration" value={cardItem.media} values={['none','scribble','discs','image']} onChange={value=>update('media',value)}/>}<PropertyInput label="Destination" value={item.href} placeholder="/page/, #section ou https://…" onChange={e=>update('href',e.target.value)}/>{item.variant&&<PropertyChoice label="Style" value={item.variant} values={['solid','link']} onChange={value=>update('variant',value)}/>}</div></Inspector>})()}
+ {linkSelection&&data&&(()=>{const owner=linkSelection.scope==='root'?data.root.props:data.content.find(b=>b.props.id===linkSelection.scope)?.props;const entries=owner&&(owner as unknown as Record<string,unknown>)[linkSelection.group] as {title?:string;label?:string;href:string;variant?:string}[]|undefined;const item=entries?.[linkSelection.index];if(!item)return null;const card=data.content.find(b=>b.props.id===linkSelection.scope);
+    const product=card?.type==='Products'&&linkSelection.group==='items'?card.props.items[linkSelection.index]:null;
+    const cardItem=card?.type==='Cards'&&linkSelection.group==='items'?card.props.items[linkSelection.index]:null;
+    const update=(field:string,value:string)=>{
+      const path=linkSelection.group+'.'+linkSelection.index+'.'+field;
+      if(linkSelection.scope==='root')rootPatch(path,value);
+      else patch(linkSelection.scope,path,value);
+    };
+    return <Inspector title={item.title||item.label||'Lien'} context={linkSelection.scope==='root'?'Page':product?'Boutique':'Section'}
+      label={product?'Propriétés du produit':'Propriétés du lien'} dock={dockButton}
+      closeLabel={product?'Fermer le produit':'Fermer le lien'} onClose={()=>setLinkSelection(null)}
+      onBack={()=>{if(linkSelection.scope==='root')setPagePanel(true);else{setSelected(linkSelection.scope);setPanel(true)}setLinkSelection(null)}}>
+      <div className="option-fields">
+        {product?<ProductProperties product={product} pages={pages.filter(page=>page.slug!==pageSlug)} onChange={update}/>:<>
+          {cardItem&&<PropertySelect label="Illustration" value={cardItem.media} values={['none','scribble','discs','image']} onChange={value=>update('media',value)}/>}
+          <PropertyInput label="Destination" value={item.href} placeholder="/page/, #section ou https://…" onChange={e=>update('href',e.target.value)}/>
+          {item.variant&&<PropertyChoice label="Style" value={item.variant} values={['solid','link']} onChange={value=>update('variant',value)}/>}
+        </>}
+      </div>
+    </Inspector>})()}
  {photoField&&block&&(()=>{if(photoField.startsWith('body-image.')&&block.type==='Article'){const index=Number(photoField.split('.')[1]),image=markdownImages(block.props.body)[index];if(!image)return null;return <Inspector title="Photo" context="Article" label="Photo de l’article" dock={dockButton} closeLabel="Fermer la photo" onClose={()=>setPhotoField(null)} onBack={()=>{setPhotoField(null);setPanel(true)}}><div className="option-fields"><ImageField value={image.url} onChange={url=>patch(block.props.id,'body',replaceMarkdownImage(block.props.body,index,{url}))}/><PropertyInput label="Description alternative" value={image.alt} onChange={e=>patch(block.props.id,'body',replaceMarkdownImage(block.props.body,index,{alt:e.target.value}))}/></div></Inspector>}const parts=photoField.split('.');let props=block.props as unknown as Record<string,unknown>;for(const key of parts.slice(0,-1))props=props[key] as Record<string,unknown>;const altField=parts.slice(0,-1).concat('alt').join('.');return <Inspector title="Photo" context="Section" label="Propriétés de la photo" dock={dockButton} closeLabel="Fermer la photo" onClose={()=>setPhotoField(null)} onBack={()=>{setPhotoField(null);setPanel(true)}}><div className="option-fields"><ImageField value={String(props.image||'')} onChange={value=>patch(block.props.id,photoField,value)}/><PropertyInput label="Description alternative" value={String(props.alt||'')} onChange={e=>patch(block.props.id,altField,e.target.value)}/><small>Description destinée aux lecteurs d’écran.</small></div></Inspector>})()}
  {panel&&block&&<Inspector title={sectionNames[block.type]} context="Section" label="Options de la section" dock={dockButton} closeLabel="Fermer les options" onClose={()=>setPanel(false)} focusClose><div className="option-fields">
  <PaletteSelect palette={palette} appearance={dark?'dark':'light'} value={block.props.tone}
    onChange={tone=>patch(block.props.id,'tone',tone)}/>
  {block.type==='Hero'&&control('Composition','variant',[...heroVariants])}
  {block.type==='Section'&&control('Composition','variant',[...sectionVariants])}
- {block.type==='Cards'&&control('Composition','variant',[...cardVariants])}{block.type==='Section'&&control('Disposition','layout',['centered','split','reverse'])}<div className="inspector-pair">
+ {block.type==='Cards'&&control('Composition','variant',[...cardVariants])}
+ {block.type==='Products'&&<PropertyChoice label="Composition" value={block.props.variant} values={productVariants}
+   onChange={value=>patch(block.props.id,'variant',value)}/>}
+ {(block.type==='Section'||(block.type==='Products'&&block.props.variant==='feature'))&&control('Disposition','layout',['centered','split','reverse'])}<div className="inspector-pair">
    {control('Espacement','space',['compact','normal','airy'])}
    {control('Largeur','width',['wide','reading'])}
  </div>
@@ -195,7 +241,10 @@ function Editor(){
  {control('Illustration','media',['none','scribble','discs','image'])}
 
  <PropertyList label="Actions" items={block.props.actions} limit={2} onSelect={i=>selectLink(block.props.id,'actions',i)} onChange={items=>patch(block.props.id,'actions',items)} onAdd={()=>patch(block.props.id,'actions',[...block.props.actions,{label:'Let’s talk',href:'#contact',variant:'solid'}])}/>
- {'items' in block.props&&<PropertyList label={block.type==='Cards'?'Cartes':'Liens'} items={block.props.items} limit={block.type==='Cards'?12:20} onSelect={i=>selectLink(block.props.id,'items',i)} onChange={items=>patch(block.props.id,'items',items)} onAdd={()=>patch(block.props.id,'items',[...('items' in block.props?block.props.items:[]),block.type==='Cards'?{title:'New card',body:'Your text.',media:'image',image:'',alt:'',href:''}:{title:'New link',href:'/'}])}/>}
+ {block.type==='Products'&&<PropertyList label="Produits" items={block.props.items} limit={12}
+   onSelect={i=>selectLink(block.props.id,'items',i)} onChange={items=>patch(block.props.id,'items',items)}
+   onAdd={()=>patch(block.props.id,'items',[...block.props.items,productDefaults])}/>}
+ {(block.type==='Cards'||block.type==='Links')&&<PropertyList label={block.type==='Cards'?'Cartes':'Liens'} items={block.props.items} limit={block.type==='Cards'?12:20} onSelect={i=>selectLink(block.props.id,'items',i)} onChange={items=>patch(block.props.id,'items',items)} onAdd={()=>patch(block.props.id,'items',[...('items' in block.props?block.props.items:[]),block.type==='Cards'?{title:'New card',body:'Your text.',media:'image',image:'',alt:'',href:''}:{title:'New link',href:'/'}])}/>}
 
 
  </div></Inspector>}
