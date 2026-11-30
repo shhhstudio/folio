@@ -44,6 +44,8 @@ Use **Design → Styles** to adjust the named palette roles and their light and 
 
 The **+ between sections** opens the visual library. Browse or search the compositions for text, photos, collections, contact and shops. Each preview uses the current page’s design. After inserting, the properties panel can change composition, width, spacing, color, and the illustration. Text is editable on the page. Click a photo to replace it or update the alternative text.
 
+The media picker shows images from the current site, including uploads to `public/media/`. Preview thumbnails use Folio’s sample photographs. Set `"demoMedia": true` in a demo site’s `folio.config.json` to also offer those photographs in the picker and include them in newly inserted presets.
+
 In Storybook, **Themes → Templates** shows the five starting pages and the full library. **Editor → Design** and **Editor → Contrôles → Insertion** demonstrate the live controls.
 
 To compare the five templates on identical content, run `npm run build` and `node scripts/compare.mjs /absolute/path/to/new-comparison-folder` from the Folio repository. The output includes an index and five standalone static sites, each with a hero and samples of the editorial and payment-link sections. The local editor also serves each specimen at `/folio-preview/<theme>/compare/`.

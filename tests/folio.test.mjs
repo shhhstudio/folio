@@ -61,7 +61,7 @@ test('photo sections keep legacy single images and ship the gallery script only 
  assert.equal(legacy.props.variant,'single');
  assert.deepEqual(legacy.props.photos,[]);
  await saveContent(config,'home',data,revision);
- await createPage(config,'photos-gallery','Photos',undefined,[{preset:'photoGallery'}]);
+ await createPage({...config,demoMedia:true},'photos-gallery','Photos',undefined,[{preset:'photoGallery'}]);
  await buildSite(config);
  const home=await readFile(path.join(config.outDir,'index.html'),'utf8');
  assert.match(home,/Original caption/);
@@ -163,6 +163,8 @@ test('local editor serves from an installed package and rejects cross-origin wri
   const comparison=await (await fetch(origin+'/folio-preview/gazette/compare/?appearance=dark')).text();
   assert.match(comparison,/data-theme="dark" data-design="gazette"/);
   assert.equal((comparison.match(/<section[ >]/g)||[]).length,comparisonPage('gazette').content.filter(block=>block.type!=='Catalog').length);
+  const media=await (await fetch(origin+'/api/media')).json();
+  assert(!media.some(item=>item.url.includes('/starter/')||item.url==='/media/example.svg'));
   const js=await fetch(origin+'/folio-editor/editor.js');assert.equal(js.status,200);assert.doesNotMatch(await js.text(),/Internal Server Error/);
   const invalid=await fetch(origin+'/api/pages',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({slug:'test',title:'Test'})});assert.equal(invalid.status,403);
   const valid=await fetch(origin+'/api/pages',{method:'POST',headers:{'Content-Type':'application/json','X-Studio-Request':'1',Origin:origin},body:JSON.stringify({slug:'test',title:'Test'})});assert.equal(valid.status,200);
@@ -192,10 +194,22 @@ test('each template can render every library section without discarding content'
  assert.equal(structures.size,designThemes.length);
 }));
 
+test('new pages and inserted presets use project media unless demo assets are enabled',async()=>fixture(async config=>{
+ const blank=await createPage(config,'no-samples','No samples','fieldwork');
+ const gallery=await createPage(config,'private-gallery','Gallery',undefined,[
+  {preset:'photoGallery',props:{image:'/photos/mine.webp',alt:'My photograph'}},
+  {preset:'article'},
+ ]);
+ assert.doesNotMatch(JSON.stringify(blank.data),/\/folio-assets\/starter\/|\/media\/example\.svg/);
+ assert.doesNotMatch(JSON.stringify(gallery.data),/\/folio-assets\/starter\/|\/media\/example\.svg/);
+ assert.match(JSON.stringify(gallery.data),/\/photos\/mine\.webp/);
+ await buildSite(config);
+ await assert.rejects(readFile(path.join(config.outDir,'media/example.svg')),{code:'ENOENT'});
+}));
 test('starter pages and project design overrides survive the static build',async()=>fixture(async config=>{
  const home=await readContent(config);
- const page=await createPage(config,'first','First','fieldwork');
- const second=await createPage(config,'second','Second','fieldwork');
+ const page=await createPage({...config,demoMedia:true},'first','First','fieldwork');
+ const second=await createPage({...config,demoMedia:true},'second','Second','fieldwork');
  const other=await createPage(config,'other','Other','aperture');
  const initial=await readDesign(config);
  await assert.rejects(saveDesign(config,{fieldwork:{accent:'#111111;display:none'}},initial.revision));
@@ -259,7 +273,7 @@ test('shop renders hosted checkout and product microdata from the same price',as
 }));
 
 test('published builds list canonical pages and preserve custom crawler rules',async()=>fixture(async config=>{
- const live=await createPage(config,'atlantic-print','Atlantic morning','product');
+ const live=await createPage({...config,demoMedia:true},'atlantic-print','Atlantic morning','product');
  assert.deepEqual(live.data.content.map(block=>block.type),['Hero','Products']);
  const draft=await createPage(config,'draft-print','Unreleased print');
  const page=await readContent(config,live.slug);

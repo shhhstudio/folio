@@ -159,3 +159,23 @@ export function newSection(id: SectionPresetId, sectionId: string): Block {
   block.props.id = sectionId;
   return block;
 }
+
+const sampleImages=new Set([...Object.values(photos).map(({image})=>image),'/media/example.svg']);
+export const isSampleMedia = (url:string) => sampleImages.has(url);
+
+export function withoutSampleMedia<T extends PageData['content'][number]>(section:T):T {
+  const block=structuredClone(section);
+  const clear=(entry:{image:string;alt:string})=>{
+    if(isSampleMedia(entry.image)){entry.image='';entry.alt='';}
+  };
+  clear(block.props);
+  if('photos' in block.props)block.props.photos=block.props.photos.filter(photo=>!isSampleMedia(photo.image));
+  if('items' in block.props)for(const item of block.props.items)if('image' in item)clear(item);
+  if(block.type==='Article'){
+    block.props.body=block.props.body.replace(
+      /!\[[^\n\]]*\]\((\/(?:folio-assets\/starter\/[^)]+|media\/example\.svg))\)\n*/g,
+      (source,url:string)=>isSampleMedia(url)?'':source,
+    );
+  }
+  return block;
+}

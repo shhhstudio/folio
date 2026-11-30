@@ -10,7 +10,7 @@ export function highlightMarkdown(source:string,images=false,photoLabel='Modifie
   let offset=start,html='';
   for(const child of node.children||[]){const a=child.position?.start.offset,b=child.position?.end.offset;if(a===undefined||b===undefined)continue;html+=escape(source.slice(offset,a));html+=render(child,a,b);offset=b}
   html+=escape(source.slice(offset,end));
-  if(node.type==='image'&&images){const image=node as SourceNode&{url?:string;alt?:string};const i=imageIndex++;if(image.url&&safeUrl.safeParse(image.url).success)return `<span class="md-image-source">${html}</span><img class="md-image-preview" data-md-image="${i}" contenteditable="false" tabindex="0" role="button" aria-label="${escape(photoLabel)}" src="${escape(image.url)}" alt="${escape(image.alt||'')}"/>`}
+  if(node.type==='image'&&images){const image=node as SourceNode&{url?:string;alt?:string};const i=imageIndex++;if(image.url&&safeUrl.safeParse(image.url).success)return `<span class="md-image-source">${html}</span><img class="md-image-preview" data-md-image="${i}" contenteditable="false" tabindex="0" role="button" aria-label="${escape(photoLabel)}" src="${escape(image.url)}" alt="${escape(image.alt||'')}"/>`;if(!image.url)return `<span data-md-image="${i}" contenteditable="false" tabindex="0" role="button" aria-label="${escape(photoLabel)}">${html}</span>`}
   const style:Record<string,string>={strong:'md-strong',emphasis:'md-em',inlineCode:'md-code',code:'md-code',link:'md-link',heading:'md-heading',blockquote:'md-quote'};
   return style[node.type]?`<span class="${style[node.type]}${node.type==='heading'?' md-heading-'+Math.min((node.depth||1)+1,6):''}">${html}</span>`:html;
  }

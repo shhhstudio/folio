@@ -10,7 +10,9 @@ try{
  if(command==='init'){
   const folder=path.resolve(args.find(a=>!a.startsWith('-'))||'my-site');
   try{await access(folder);throw Error('Destination already exists; choose a new folder.')}catch(e){if(e.code!=='ENOENT')throw e}
-  await mkdir(folder,{recursive:true});await cp(path.join(packageRoot,'template'),folder,{recursive:true});
+  const template=path.join(packageRoot,'template');
+  await mkdir(folder,{recursive:true});
+  await cp(template,folder,{recursive:true,filter:file=>file!==path.join(template,'public/media/example.svg')});
   const pkg=JSON.parse(await readFile(path.join(folder,'package.json'),'utf8'));const engine=JSON.parse(await readFile(path.join(packageRoot,'package.json'),'utf8'));
   pkg.dependencies['@shhh-studio/folio']=`https://github.com/shhhstudio/folio/releases/download/v${engine.version}/shhh-studio-folio-${engine.version}.tgz`;
   await writeFile(path.join(folder,'package.json'),JSON.stringify(pkg,null,2)+'\n');

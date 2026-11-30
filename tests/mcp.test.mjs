@@ -25,7 +25,7 @@ test('packaged CLI speaks MCP over stdio and exposes schema, guide and site medi
  const site=await call('folio_get_site');assert.equal(site.defaultTheme,'neutral');assert.equal(site.readOnly,false);
  const schema=await call('folio_get_schema');assert.equal(schema.schema.type,'object');
  const pages=await call('folio_list_pages');assert.equal(pages.pages.length,1);
- const media=await call('folio_list_media');assert.ok(media.media.some(m=>m.url==='/media/example.svg'));
+ const media=await call('folio_list_media');assert.ok(media.media.every(m=>m.url!=='/media/example.svg'));
  const {resources}=await client.listResources();assert.ok(resources.some(r=>r.uri==='folio://guide'));
  const guide=await client.readResource({uri:'folio://guide'});assert.deepEqual(JSON.parse(guide.contents[0].text).themes,['neutral','paper90','gazette','aperture','fieldwork']);
 }));

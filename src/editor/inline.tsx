@@ -15,6 +15,7 @@ import {PropertySelect} from './property-select';
 import {PropertyChoice} from './property-choice';
 import {Fragment,useEffect,useRef,useState,type CSSProperties} from 'react';
 import {InlineField as Field} from './inline-field';
+import {withoutSampleMedia} from '../design-system/library';
 import {GalleryPreview} from './gallery-preview';
 import {PageFrame,PageContent} from '../design-system/components';
 import {EditingContext,GalleryEditingContext,OfferRowsContext,PhotoEditorLabelContext,PhotoEditingContext} from '../design-system/editable';
@@ -34,6 +35,7 @@ import './inline.css';
 const icon=<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true"><path d="M4 7h16M4 17h16"/><circle cx="9" cy="7" r="3" fill="var(--chakra-colors-bg-panel)"/><circle cx="15" cy="17" r="3" fill="var(--chakra-colors-bg-panel)"/></svg>;
 const pageSlug=new URLSearchParams(location.search).get('page')||'home';
 const endpoint='/api/content?page='+encodeURIComponent(pageSlug);
+const demoMedia=document.getElementById('root')?.dataset.demoMedia==='true';
 type OfferBlock=Extract<PageData['content'][number],{type:'Offers'}>;
 
 export function Editor(){
@@ -181,7 +183,7 @@ export function Editor(){
  function addSection(section:PageData['content'][number],index:number){
    if(!current.current||current.current.content.length>=100)return;
    const next=structuredClone(current.current),id=crypto.randomUUID();
-   const block=structuredClone(section);
+   const block=demoMedia?structuredClone(section):withoutSampleMedia(section);
    block.props.id=id;
    next.content.splice(index,0,block);
    change(next);closeInspector();setSelected(id);
@@ -398,7 +400,12 @@ export function Editor(){
    {control(t("Largeur"),'width',['wide','reading'])}
  </div>
  <PropertyInput label={t("Ancre")} value={block.props.anchor} onChange={e=>patch(block.props.id,'anchor',e.target.value)} placeholder="contact"/>
- {block.type==='Article'&&<Button size="sm" variant="outline" justifySelf="start" onClick={()=>patch(block.props.id,'body',block.props.body+'\n\n![Photo](/folio-assets/starter/city.webp)\n\n')}>{t("+ Ajouter une photo dans l’article")}</Button>}
+ {block.type==='Article'&&<Button size="sm" variant="outline" justifySelf="start" onClick={()=>{
+   const index=markdownImages(block.props.body).length;
+   patch(block.props.id,'body',block.props.body+'\n\n![Photo]()\n\n');
+   closeInspector();
+   setPhotoField('body-image.'+index);
+ }}>{t("+ Ajouter une photo dans l’article")}</Button>}
  {!galleryPhotos&&control(t("Illustration"),'media',['none','scribble','discs','image'])}
 
  {galleryPhotos&&<PropertyList label={t("Photos")} limit={photoLimit}
