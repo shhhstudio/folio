@@ -54,6 +54,93 @@ test('static builds exclude the editor and fail on unresolved LFS files',async()
  await assert.rejects(buildSite(config),/Unresolved Git LFS/);
  assert.equal(await readFile(path.join(config.outDir,'index.html'),'utf8'),before);
 }));
+test('photo sections keep legacy single images and ship the gallery script only where needed',async()=>fixture(async config=>{
+ const {data,revision}=await readContent(config);
+ data.content.push({type:'Photo',props:{id:'legacy-photo',caption:'Original caption',image:'/media/example.svg'}});
+ const legacy=pageSchema.parse(data).content.at(-1);
+ assert.equal(legacy.props.variant,'single');
+ assert.deepEqual(legacy.props.photos,[]);
+ await saveContent(config,'home',data,revision);
+ await createPage(config,'photos-gallery','Photos',undefined,[{preset:'photoGallery'}]);
+ await buildSite(config);
+ const home=await readFile(path.join(config.outDir,'index.html'),'utf8');
+ assert.match(home,/Original caption/);
+ assert.doesNotMatch(home,/<script/);
+ const gallery=await readFile(path.join(config.outDir,'photos-gallery','index.html'),'utf8');
+ assert.equal((gallery.match(/data-photo-slide/g)||[]).length,3);
+ assert.match(gallery,/src="\/folio-assets\/photo-gallery\.js"/);
+ await readFile(path.join(config.outDir,'folio-assets','photo-gallery.js'));
+ await readFile(path.join(config.outDir,'folio-assets','photo-gallery.css'));
+}));
+test('forms, pricing views and testimonials keep their content in the static output',async()=>fixture(async config=>{
+ const {data}=await readContent(config);
+ const contact=newSection('contactForm','contact-form');
+ const newsletter=newSection('newsletter','newsletter');
+ const offers=newSection('offers','offers');
+ const testimonials=newSection('testimonials','testimonials');
+ Object.assign(contact.props,{endpoint:'https://forms.example.com/contact'});
+ Object.assign(newsletter.props,{endpoint:'/subscribe/'});
+ const [price,includes,book]=offers.props.comparisonRows;
+ price.label='Workshop fee';
+ const rowId='4b220914-0caf-42a3-8ea2-0dcddc73205d';
+ offers.props.comparisonRows=[price,includes,{id:rowId,label:'Duration',type:'text'},book];
+ offers.props.items[0].cells={
+  [price.id]:{value:'€45',period:'per person'},
+  [rowId]:{value:'One hour'},
+  [book.id]:{value:'Reserve',href:'#contact'},
+ };
+ testimonials.props.items=[{quote:'A real pleasure.',author:'Example name',role:'Workshop participant',image:'',alt:''}];
+ const contactHtml=renderToStaticMarkup(createElement(components.Form,contact.props));
+ const newsletterHtml=renderToStaticMarkup(createElement(components.Form,newsletter.props));
+ assert.match(contactHtml,/<form [^>]*action="https:\/\/forms\.example\.com\/contact" method="post"/);
+ assert.match(contactHtml,/name="message"/);
+ assert.match(newsletterHtml,/name="email"/);
+ assert.doesNotMatch(newsletterHtml,/name="(?:message|name)"/);
+ assert.doesNotMatch(renderToStaticMarkup(createElement(components.Form,{...contact.props,endpoint:''})),/<form/);
+ assert.throws(()=>pageSchema.parse({...data,content:[...data.content,{...contact,props:{...contact.props,endpoint:'//other.example/'}}]}));
+ for(const variant of ['cards','comparison']){
+  offers.props.variant=variant;
+  const html=await renderPage({...data,content:[...data.content,contact,newsletter,offers,testimonials]},config);
+  assert.match(html,/€45/);
+  assert.match(html,/href="#contact">Reserve/);
+  assert.match(html,/Duration/);
+  assert.match(html,/One hour/);
+  assert.match(html,/per person/);
+  if(variant==='comparison')assert.match(html,/<th scope="row" role="rowheader">Workshop fee<\/th>/);
+  assert.match(html,/<blockquote>/);
+  assert.match(html,/Example name/);
+  assert.equal(html.includes('<table'),variant==='comparison');
+ }
+}));
+test('legacy offers migrate the built-in rows, text rows and button destinations',async()=>fixture(async config=>{
+ const {data}=await readContent(config);
+ const section=newSection('offers','offers');
+ const {comparisonRows,...props}=section.props;
+ const id=comparisonRows[0].id; // A legacy row is allowed to share the preferred ID of a default row.
+ data.content.push({...section,props:{...props,variant:'comparison',
+  rowLabels:{price:'Fee',includes:'Includes',book:'Next step'},rows:[{id,label:'Delivery'}],
+  items:[{title:'One offer',price:'€12',period:'per month',body:'**Everything**',href:'#contact',
+    label:'Choose',featured:true,details:{[id]:'By email'}}],
+ }});
+ const parsed=pageSchema.parse(data);
+ const offer=parsed.content.at(-1).props;
+ assert.deepEqual(offer.comparisonRows.map(({label,type})=>[label,type]),
+   [['Fee','pricing'],['Includes','text'],['Delivery','text'],['Next step','button']]);
+ const cells=offer.items[0].cells;
+ assert.equal(cells[offer.comparisonRows[0].id].period,'per month');
+ assert.equal(cells[id].value,'By email');
+ assert.equal(cells[offer.comparisonRows[3].id].href,'#contact');
+ assert.deepEqual(pageSchema.parse(parsed),parsed);
+ offer.comparisonRows=[];
+ assert.deepEqual(pageSchema.parse(parsed).content.at(-1).props.comparisonRows,[]);
+}));
+test('opening quote marks turn a text heading into a quotation',()=>{
+ const text=newSection('intro','intro');
+ text.props.title='« When to print »';
+ assert.match(renderToStaticMarkup(createElement(components.Section,text.props)),/<blockquote><p class="ds-heading">« When to print »/);
+ text.props.title='When to print';
+ assert.match(renderToStaticMarkup(createElement(components.Section,text.props)),/<h2 class="ds-heading">When to print/);
+});
 test('configuration rejects output paths that would overwrite content',async()=>fixture(async config=>{
  const filename=path.join(config.root,'folio.config.json'),value=JSON.parse(await readFile(filename,'utf8'));
  for(const outDir of ['.','content','public','../elsewhere']){await writeFile(filename,JSON.stringify({...value,outDir}));await assert.rejects(loadConfig(config.root))}
@@ -75,7 +162,7 @@ test('local editor serves from an installed package and rejects cross-origin wri
   assert.match(live,/<nav aria-label="Site map">/);
   const comparison=await (await fetch(origin+'/folio-preview/gazette/compare/?appearance=dark')).text();
   assert.match(comparison,/data-theme="dark" data-design="gazette"/);
-  assert.equal((comparison.match(/<section[ >]/g)||[]).length,sectionPresetIds.filter(id=>id!=='catalog').length+1);
+  assert.equal((comparison.match(/<section[ >]/g)||[]).length,comparisonPage('gazette').content.filter(block=>block.type!=='Catalog').length);
   const js=await fetch(origin+'/folio-editor/editor.js');assert.equal(js.status,200);assert.doesNotMatch(await js.text(),/Internal Server Error/);
   const invalid=await fetch(origin+'/api/pages',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({slug:'test',title:'Test'})});assert.equal(invalid.status,403);
   const valid=await fetch(origin+'/api/pages',{method:'POST',headers:{'Content-Type':'application/json','X-Studio-Request':'1',Origin:origin},body:JSON.stringify({slug:'test',title:'Test'})});assert.equal(valid.status,200);
@@ -96,9 +183,10 @@ test('each template can render every library section without discarding content'
    assert.ok(html.includes('data-design="'+theme+'"'));
    assert.ok(html.includes('data-theme="'+appearance+'"'));
    assert.equal((html.match(/<h1>/g)||[]).length,1);
-   assert.doesNotMatch(html,/<script|contenteditable/);
+   assert.doesNotMatch(html,/folio-editor|contenteditable/);
+   assert.deepEqual(html.match(/<script[^>]+>/g),['<script type="module" src="/folio-assets/photo-gallery.js">']);
    assert.match(html,/<details class="ds-card ds-question"/);
-   assert.equal((html.match(/<section[ >]/g)||[]).length,sectionPresetIds.filter(id=>id!=='catalog').length+1);
+   assert.equal((html.match(/<section[ >]/g)||[]).length,data.content.filter(block=>block.type!=='Catalog').length);
   }
  }
  assert.equal(structures.size,designThemes.length);

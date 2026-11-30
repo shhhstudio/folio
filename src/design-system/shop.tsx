@@ -6,7 +6,6 @@ export const CatalogContext = createContext<Catalog|null>(null);
 export const shopPath = '/shop/';
 export const productPath = (slug:string) => shopPath+'products/'+slug+'/';
 export const collectionPath = (slug:string) => shopPath+'collections/'+slug+'/';
-const cartLimit = 20;
 
 function formatPrice(amount:string,currency:string) {
   return new Intl.NumberFormat('en',{style:'currency',currency,maximumFractionDigits:3}).format(Number(amount));
@@ -19,6 +18,21 @@ export function CollectionLinks({collections}:{collections:Catalog['collections'
       <a href={collectionPath(collection.slug)}>{collection.title}<span aria-hidden="true"> ↗</span></a>
     </li>)}</ul>
   </nav>;
+}
+
+export function CollectionTiles({catalog}:{catalog:Catalog}) {
+  const products=new Map(catalog.products.map(product=>[product.id,product]));
+  return <ul className="ds-shop-grid ds-collection-tiles">
+    {catalog.collections.map(collection=>{
+      const image=collection.products.map(id=>products.get(id)?.images[0]).find(Boolean);
+      return <li key={collection.slug}>
+        <a className="ds-shop-tile" href={collectionPath(collection.slug)}>
+          {image&&<img src={image} alt="" loading="lazy" decoding="async" width="800" height="600"/>}
+          <h3 className="ds-product-title">{collection.title}</h3>
+        </a>
+      </li>;
+    })}
+  </ul>;
 }
 
 export function CatalogGrid({catalog, collection, heading:Heading='h2'}: {
@@ -40,7 +54,7 @@ export function CatalogGrid({catalog, collection, heading:Heading='h2'}: {
           {product.variants.length===1?
             <form data-add-to-cart hidden>
               <input type="hidden" name="variant" value={lowest.id}/>
-              <button type="submit" className="ds-cta ds-cta-link">Add to cart<span aria-hidden="true">+</span></button>
+              <div data-shop-control="quick-add"/>
             </form>:
             <a className="ds-shop-options-link" href={productPath(product.slug)}>Choose options</a>}
         </article>
@@ -135,10 +149,7 @@ export function ShopProduct({product,catalog}: {product:CatalogProduct; catalog:
               {product.variants.map((variant,index)=><Variant key={variant.id} variant={variant} product={product}
                 currency={catalog.currency} selected={index===0} single={single} grouped={grouped}/>)}
             </fieldset>
-            <div className="ds-shop-add" data-shop-enable hidden>
-              <label>Quantity <input name="quantity" type="number" min="1" max={cartLimit} defaultValue="1" required/></label>
-              <button type="submit" className="ds-cta ds-cta-solid">Add to cart<span aria-hidden="true">+</span></button>
-            </div>
+            <div className="ds-shop-add" data-shop-control="product" data-shop-enable hidden/>
           </form>
           <noscript><p>Enable JavaScript to add items to your cart.</p></noscript>
         </div>
@@ -151,17 +162,7 @@ export function CartDialog() {
   return <>
     <p className="ds-cart-notice" data-cart-notice role="status" hidden/>
     <dialog className="ds-cart" data-cart aria-labelledby="folio-cart-title">
-      <form method="dialog" className="ds-cart-head">
-        <h2 id="folio-cart-title">Your cart</h2>
-        <button type="submit" aria-label="Close cart">×</button>
-      </form>
-      <p data-cart-empty>Your cart is empty.</p>
-      <ul data-cart-items className="ds-cart-items"/>
-      <p data-cart-error role="alert" hidden/>
-      <div data-cart-actions hidden>
-        <p>Stripe shows the final total and any delivery charges at checkout.</p>
-        <button type="button" className="ds-cta ds-cta-solid" data-cart-checkout>Continue to checkout<span aria-hidden="true">↗</span></button>
-      </div>
+      <div data-cart-controls/>
     </dialog>
   </>;
 }

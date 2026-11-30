@@ -1,3 +1,4 @@
+import {EditorLanguageProvider} from './language';
 import {ChakraProvider, Portal, createSystem, defaultConfig} from '@chakra-ui/react';
 import {createContext, useContext, useEffect, useRef, useState, type ReactNode, type RefObject} from 'react';
 
@@ -30,7 +31,7 @@ export function EditorProvider({children, appearance = 'auto'}: {
   return <ChakraProvider value={system}>
     <div className={`folio-ui ${mode}`} style={{colorScheme: mode}}>
       <OverlayContext.Provider value={overlays}>
-        {children}
+        <EditorLanguageProvider>{children}</EditorLanguageProvider>
         <div className="folio-overlays" ref={overlays}/>
       </OverlayContext.Provider>
     </div>

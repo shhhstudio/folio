@@ -28,9 +28,9 @@ try{
    console.log(`Synced ${catalog.products.length} products and ${catalog.collections.length} collections (${catalog.live?'live':'sandbox'}).`);
   }
   if(command==='build')await buildSite(config);
-  if(command==='dev'){const {serve}=await import('../lib/server.mjs');await serve(config)}
+  if(command==='dev'){const {serve}=await import('../lib/server.mjs');await serve(config,{source:args.includes('--source'),force:args.includes('--force')})}
   if(command==='mcp'){const {serveMcp}=await import('../lib/mcp.mjs');await serveMcp(config,{readOnly:args.includes('--read-only')})}
   if(command==='preview'){const {preview}=await import('vite');const server=await preview({configFile:false,root:config.root,build:{outDir:config.outDir},preview:{host:'127.0.0.1',port:config.port+1,strictPort:true}});server.printUrls()}
  }else if(command==='--version'||command==='version'){console.log(JSON.parse(await readFile(path.join(packageRoot,'package.json'),'utf8')).version)}
- else console.log('Folio — a website builder by Shhh Studio\n\nfolio init my-site\nfolio dev [--root path] [--port 4321]\nfolio build [--root path]\nfolio catalog sync [--root path]\nfolio preview [--root path]\nfolio mcp --root /absolute/path/to/site [--read-only]\n\nThemes: neutral (default), paper90, gazette, aperture, fieldwork. Select in folio.config.json or the Design panel.');
+ else console.log('Folio — a website builder by Shhh Studio\n\nfolio init my-site\nfolio dev [--root path] [--port 4321] [--source [--force]]\nfolio build [--root path]\nfolio catalog sync [--root path]\nfolio preview [--root path]\nfolio mcp --root /absolute/path/to/site [--read-only]\n\nThemes: neutral (default), paper90, gazette, aperture, fieldwork. Select in folio.config.json or the Design panel.');
 }catch(error){console.error('Folio: '+error.message);process.exitCode=1}

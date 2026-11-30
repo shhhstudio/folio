@@ -1,4 +1,5 @@
-import {articleDefaults, cardsDefaults, catalogDefaults, linksDefaults, photoDefaults, productDefaults, productsDefaults, sectionDefaults} from './presets';
+import {articleDefaults, cardsDefaults, catalogDefaults, formDefaults, linksDefaults, offersDefaults, photoDefaults,
+  productDefaults, productsDefaults, sectionDefaults, testimonialsDefaults} from './presets';
 import type {PageData} from './schema';
 
 export const photos = {
@@ -54,6 +55,13 @@ export const sectionLibrary = {
   }}},
   photo: {name: 'Single photograph', category: 'Images', block: {type: 'Photo', props: {
     ...photoDefaults, ...photos.coast, id: '', caption: 'Atlantic coast, early morning',
+  }}},
+  photoGallery: {name: 'Swipeable photo gallery', category: 'Images', block: {type: 'Photo', props: {
+    ...photoDefaults, ...photos.coast, id: '', variant: 'gallery', caption: 'Atlantic coast, early morning',
+    photos: [
+      {image: photos.city.image, alt: photos.city.alt, caption: 'On foot in Lisbon'},
+      {image: photos.studio.image, alt: photos.studio.alt, caption: 'Afternoon at the studio'},
+    ],
   }}},
   gallery: {name: 'Photo collection', category: 'Images', block: cardsBlock({
     variant: 'gallery', title: 'Along the coast', label: 'Photographs', space: 'normal',
@@ -117,6 +125,16 @@ export const sectionLibrary = {
     items: [{title: 'Email', href: 'mailto:hello@example.com'}, {title: 'Home', href: '/'}],
   }}},
   catalog: {name: 'Stripe collection', category: 'Shop', block: {type: 'Catalog', props: {...catalogDefaults,id:''}}},
+  catalogCollections: {name: 'Stripe collection covers', category: 'Shop', block: {type: 'Catalog', props: {
+    ...catalogDefaults,id:'',variant:'collections',title:'Explore the collections',
+  }}},
+  contactForm: {name: 'Contact form', category: 'Contact', block: {type: 'Form', props: {...formDefaults,id:''}}},
+  newsletter: {name: 'Newsletter signup', category: 'Contact', block: {type: 'Form', props: {
+    ...formDefaults,id:'',variant:'newsletter',title:'Studio notes by email',
+    body:'A short note when there is something new to share.',
+  }}},
+  offers: {name: 'Offers and pricing', category: 'Collections', block: {type: 'Offers', props: {...offersDefaults,id:''}}},
+  testimonials: {name: 'Testimonials', category: 'Collections', block: {type: 'Testimonials', props: {...testimonialsDefaults,id:''}}},
   product: {name: 'Featured product', category: 'Shop', block: {type: 'Products', props: {
     ...productsDefaults, id: '', items: [{
       ...productDefaults, ...photos.coast, title: 'Atlantic morning',

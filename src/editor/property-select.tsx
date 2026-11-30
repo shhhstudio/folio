@@ -1,12 +1,12 @@
 import {Box, Flex, Select, createListCollection} from '@chakra-ui/react';
 import {fontNames, themeNames} from '../design-system/design';
+import {useEditorLanguage} from './language';
 import {EditorPortal} from './editor-provider';
 
 const names: Record<string, string> = {
-  ...fontNames, ...themeNames, theme: 'Par défaut', standard: 'Standard', statement: 'Déclaration',
-  quote: 'Citation', cta: 'Invitation', masthead: 'Masthead', billboard: 'Grande photo', split: 'Texte / visuel',
+  ...fontNames, ...themeNames, theme: 'Par défaut', standard: 'Standard',
   grid: 'Grille', feature: 'Article à la une', list: 'Liste', gallery: 'Galerie', steps: 'Étapes', accordion: 'Questions / réponses',
-  none: 'None', discs: 'Color shapes', scribble: 'Line', image: 'Photography', compact: 'Compact', normal: 'Normal', airy: 'Aéré',
+  none: 'Aucun', discs: 'Disques', scribble: 'Trait', image: 'Photographie', compact: 'Compact', normal: 'Normal', airy: 'Aéré',
 };
 type Option = {value: string; label: string; swatch?: string};
 
@@ -18,7 +18,8 @@ export function PropertySelect({label, value, values, options, onChange, disable
   onChange: (value: string) => void;
   disabled?: boolean;
 }) {
-  const collection = createListCollection<Option>({items: options ?? (values ?? []).map(value => ({value, label: names[value] ?? value}))});
+  const {t}=useEditorLanguage();
+  const collection = createListCollection<Option>({items: options ?? (values ?? []).map(value => ({value, label: t(names[value] ?? value)}))});
   const selected = collection.find(value);
 
   function swatch(color?: string) {

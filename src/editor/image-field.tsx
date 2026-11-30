@@ -1,3 +1,4 @@
+import {useEditorLanguage} from './language';
 import {Button, Image, FileUpload, SimpleGrid, Stack, Text} from '@chakra-ui/react';
 import {useEffect, useId, useState} from 'react';
 
@@ -8,6 +9,7 @@ const invalidFileMessage = 'Import impossible. Choisis un JPEG, PNG ou WebP de m
 export function ImageField({value, onChange, library, allowUpload = true}: {
   value: string; onChange: (value: string) => void; library?: Media[]; allowUpload?: boolean;
 }) {
+  const {t}=useEditorLanguage();
   const id = useId();
   const [media, setMedia] = useState<Media[]>(library ?? []);
   const [status, setStatus] = useState('');
@@ -38,23 +40,23 @@ export function ImageField({value, onChange, library, allowUpload = true}: {
   }
 
   return <Stack gap="3" minW="0">
-    <Text id={id} fontWeight="medium">Photographie</Text>
+    <Text id={id} fontWeight="medium">{t("Photographie")}</Text>
     <SimpleGrid columns={3} gap="2" maxH="48" overflowY="auto" p="1" role="group" aria-labelledby={id}>
-      <Button size="xs" variant={!value ? 'subtle' : 'outline'} aria-pressed={!value} onClick={() => onChange('')}>Aucune</Button>
+      <Button size="xs" variant={!value ? 'subtle' : 'outline'} aria-pressed={!value} onClick={() => onChange('')}>{t("Aucune")}</Button>
       {media.map(entry => <Button key={entry.url} size="xs" variant={value === entry.url ? 'subtle' : 'outline'}
         p="0" minW="0" height="auto" display="grid" gap="0" overflow="hidden" title={entry.label}
-        aria-label={'Choisir ' + entry.label} aria-pressed={value === entry.url} onClick={() => onChange(entry.url)}>
+        aria-label={t('Choisir {name}',{name:entry.label})} aria-pressed={value === entry.url} onClick={() => onChange(entry.url)}>
         <Image src={entry.url} alt="" loading="lazy" w="full" aspectRatio="3/2" objectFit="cover"/>
         <Text truncate px="1" py="0.5">{entry.label.replace(/\.webp$/, '')}</Text>
       </Button>)}
     </SimpleGrid>
-    {value && <Image src={value} alt="Photo sélectionnée" w="full" maxH="36" objectFit="cover" rounded="md"/>}
+    {value && <Image src={value} alt={t("Photo sélectionnée")} w="full" maxH="36" objectFit="cover" rounded="md"/>}
     {allowUpload && <FileUpload.Root maxFiles={1} maxFileSize={maxFileSize} accept={['image/jpeg', 'image/png', 'image/webp']}
       acceptedFiles={[]} disabled={uploading} onFileAccept={({files: [file]}) => {if (file) void upload(file);}}
       onFileReject={() => setStatus(invalidFileMessage)}>
       <FileUpload.HiddenInput/>
-      <FileUpload.Trigger asChild><Button size="sm" variant="outline" loading={uploading}>Ajouter une photo</Button></FileUpload.Trigger>
+      <FileUpload.Trigger asChild><Button size="sm" variant="outline" loading={uploading}>{t("Ajouter une photo")}</Button></FileUpload.Trigger>
     </FileUpload.Root>}
-    <Text textStyle="xs" color="fg.muted" role="status">{status}</Text>
+    <Text textStyle="xs" color="fg.muted" role="status">{t(status)}</Text>
   </Stack>;
 }

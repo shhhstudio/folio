@@ -2,7 +2,7 @@
 
 A small, open-source website builder by **Shhh Studio**. Write on the page, compose reusable sections, and keep your content in portable files.
 
-Folio runs locally. Published sites are static HTML and CSS, without the editor or visitor JavaScript. There is no hosted editing service or account system in this version.
+Folio runs locally and publishes static HTML and CSS. Interactive galleries and shopping carts load their own browser scripts.
 
 ## Create a site
 
@@ -136,6 +136,8 @@ node scripts/smoke-package.mjs
 
 `npm run build` produces the reusable ESM API, TypeScript declarations and a self-contained browser editor. The published package does not require consumers to compile JSX or copy engine source files.
 
+To develop the editor with Vite Fast Refresh, build once and run `node bin/folio.mjs dev --source --root /path/to/site`. Add `--force` to regenerate Vite’s dependency cache.
+
 The ESM API exports the page schema, components and presets:
 
 ```js
@@ -144,6 +146,6 @@ import {pageSchema,Section,sectionDefaults} from '@shhh-studio/folio';
 
 ## Status
 
-An early local builder, used for Shhh Studio and a personal website. Contributions and real installation feedback are welcome. The scope is intentionally small: dependable composition, content ownership and a clean static export. Authentication, remote storage, simultaneous editing, commerce and cloud hosting are not implemented.
+An early local builder used for Shhh Studio and a personal website. It supports static export, hosted checkout links, and a Stripe catalog with hosted checkout. Contributions and real installation feedback are welcome.
 
 MIT licensed. The consuming sites and their photographs have their own ownership and permissions.

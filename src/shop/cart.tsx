@@ -1,3 +1,7 @@
+import {flushSync} from 'react-dom';
+import {createRoot} from 'react-dom/client';
+import {ShopControls,type CartRow} from './cart-controls';
+
 type Line = {id:string;quantity:number};
 type Cart = {requestId:string;lines:Line[]};
 type CartItem = {id:string;title:string;option:string};
@@ -42,30 +46,28 @@ async function post(payload:object):Promise<CheckoutResult> {
   return result;
 }
 
-function node<K extends keyof HTMLElementTagNameMap>(tag:K,text?:string) {
-  const element=document.createElement(tag);
-  if(text)element.textContent=text;
-  return element;
-}
-
 async function start() {
-  const cartDialog=document.querySelector<HTMLDialogElement>('[data-cart]');
-  if(!cartDialog)return;
-  const dialog=cartDialog;
-  const list=dialog.querySelector<HTMLUListElement>('[data-cart-items]')!;
-  const message=dialog.querySelector<HTMLElement>('[data-cart-error]')!;
+  const dialog=document.querySelector<HTMLDialogElement>('[data-cart]');
+  const controls=dialog?.querySelector<HTMLElement>('[data-cart-controls]');
+  if(!dialog||!controls)return;
+  const paper=controls.closest<HTMLElement>('.paper');
+  const systemDark=matchMedia('(prefers-color-scheme: dark)');
+  const matchAppearance=()=>paper?.classList.toggle('dark',
+    paper.dataset.theme==='dark'||(paper.dataset.theme==='auto'&&systemDark.matches));
+  matchAppearance();
+  systemDark.addEventListener('change',matchAppearance);
+  const root=createRoot(controls);
+  const mounts=[...document.querySelectorAll<HTMLElement>('[data-shop-control]')];
   const note=document.querySelector<HTMLElement>('[data-cart-notice]')!;
-  const checkout=dialog.querySelector<HTMLButtonElement>('[data-cart-checkout]')!;
-  const actions=dialog.querySelector<HTMLElement>('[data-cart-actions]')!;
-  const empty=dialog.querySelector<HTMLElement>('[data-cart-empty]')!;
   const response=await fetch('/folio-assets/shop.json');
   if(!response.ok)throw Error('The shop catalog could not be loaded.');
   const catalog=await response.json() as CartItem[];
   const items=new Map(catalog.map(item=>[item.id,item]));
   let cart=readCart(localStorage,cartKey)??{requestId:crypto.randomUUID(),lines:[]};
   let redirecting=false;
+  let error='';
 
-  const report=(text='')=>{message.textContent=text;message.hidden=!text;};
+  const report=(text='')=>{error=text;};
   const notice=(text:string)=>{note.textContent=text;note.hidden=false;};
   const persist=(lines:Line[])=>{
     cart={requestId:crypto.randomUUID(),lines};
@@ -74,46 +76,29 @@ async function start() {
 
   function render() {
     const count=cart.lines.reduce((sum,line)=>sum+line.quantity,0);
-    document.querySelectorAll('[data-cart-count]').forEach(element=>{element.textContent=String(count)});
-    empty.hidden=count>0;
-    actions.hidden=count===0;
-    list.replaceChildren();
-    for(const {id,quantity} of cart.lines) {
-      const item=items.get(id);
-      if(!item)continue;
-      const row=node('li');
-      const name=node('div');
-      name.append(node('strong',item.title));
-      if(item.option)name.append(node('small',item.option));
-      const label=node('label');
-      const input=node('input');
-      input.type='number';
-      input.min='1';
-      input.max=String(maxQuantity);
-      input.value=String(quantity);
-      input.setAttribute('aria-label','Quantity for '+item.title+(item.option?', '+item.option:''));
-      label.append(input);
-      input.addEventListener('change',()=>{
-        if(!input.value||!input.checkValidity()){input.value=String(quantity);return;}
-        const current=(readCart(localStorage,cartKey)??cart).lines;
-        persist(current.map(line=>line.id===id?{id,quantity:Number(input.value)}:line));
-        report();
-        render();
-        list.querySelectorAll('input')[cart.lines.findIndex(line=>line.id===id)]?.focus();
-      });
-      const remove=node('button','×');
-      remove.type='button';
-      remove.setAttribute('aria-label','Remove '+item.title+(item.option?', '+item.option:''));
-      remove.addEventListener('click',()=>{
-        const current=(readCart(localStorage,cartKey)??cart).lines;
-        persist(current.filter(line=>line.id!==id));
-        report();
-        render();
-        (list.querySelector<HTMLButtonElement>('li button')??dialog.querySelector<HTMLButtonElement>('[aria-label="Close cart"]'))?.focus();
-      });
-      row.append(name,label,remove);
-      list.append(row);
-    }
+    const rows=cart.lines.flatMap((line):CartRow[]=>{
+      const item=items.get(line.id);
+      return item?[{...item,quantity:line.quantity}]:[];
+    });
+    flushSync(()=>root.render(<ShopControls mounts={mounts} rows={rows} count={count} error={error}
+      checkingOut={redirecting} limit={maxQuantity} onOpen={openCart} onUpdate={updateQuantity}
+      onRemove={removeItem} onCheckout={startCheckout}/>));
+  }
+
+  function updateQuantity(id:string,quantity:number) {
+    const current=(readCart(localStorage,cartKey)??cart).lines;
+    persist(current.map(line=>line.id===id?{id,quantity}:line));
+    report();
+    render();
+  }
+
+  function removeItem(id:string) {
+    const current=(readCart(localStorage,cartKey)??cart).lines;
+    persist(current.filter(line=>line.id!==id));
+    report();
+    render();
+    (dialog?.querySelector<HTMLButtonElement>('[data-cart-items] button')??
+      dialog?.querySelector<HTMLButtonElement>('[aria-label="Close cart"]'))?.focus();
   }
 
   function reconcile() {
@@ -126,12 +111,13 @@ async function start() {
     render();
   }
 
-  document.querySelectorAll<HTMLElement>('[data-cart-open],[data-shop-enable],form[data-add-to-cart][hidden]')
-    .forEach(element=>{element.hidden=false});
-  document.querySelectorAll<HTMLElement>('[data-cart-open]').forEach(button=>button.addEventListener('click',()=>{
+  function openCart() {
     reconcile();
-    if(!dialog.open)dialog.showModal();
-  }));
+    if(dialog&&!dialog.open)dialog.showModal();
+  }
+
+  document.querySelectorAll<HTMLElement>('[data-shop-enable],[data-shop-control="cart"],form[data-add-to-cart][hidden]')
+    .forEach(element=>{element.hidden=false});
   document.addEventListener('submit',event=>{
     const form=event.target;
     if(!(form instanceof HTMLFormElement)||!form.matches('[data-add-to-cart]'))return;
@@ -151,13 +137,13 @@ async function start() {
     render();
     if(!dialog.open)dialog.showModal();
   });
-  checkout.addEventListener('click',async()=>{
+  async function startCheckout(){
     if(redirecting)return;
     reconcile();
     if(!cart.lines.length)return;
     redirecting=true;
-    checkout.disabled=true;
     report();
+    render();
     try {
       const pending=cart;
       const result=await post({action:'checkout',...pending});
@@ -168,9 +154,9 @@ async function start() {
       if(error instanceof CheckoutError&&error.retryWithNewId)persist((readCart(localStorage,cartKey)??cart).lines);
       report(error instanceof Error ? error.message : 'Checkout is unavailable.');
       redirecting=false;
-      checkout.disabled=false;
+      render();
     }
-  });
+  }
 
   const url=new URL(location.href);
   const selected=url.searchParams.get('variant');
@@ -213,7 +199,6 @@ async function start() {
   window.addEventListener('pageshow',event=>{
     if(!event.persisted)return;
     redirecting=false;
-    checkout.disabled=false;
     reconcile();
   });
   reconcile();
