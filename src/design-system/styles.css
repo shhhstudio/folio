@@ -167,7 +167,7 @@ html:has(.ds-photo-viewer[open]){overflow-y:hidden}
 .ds-header li a,.ds-footer li a{display:block;padding-block:8px}
 .ds-header nav,.ds-footer{font:.925rem/1.5 var(--label-font)}
 .ds-mobile-menu{display:none}
-.ds-footer{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) auto;gap:24px var(--rail-gap);padding-block:36px 48px;border-top:1px solid var(--line)}
+.ds-footer{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) auto;gap:24px var(--rail-gap);padding-block:36px 48px}
 .ds-footer .ds-label{margin-top:8px;color:var(--muted)}
 .ds-footer ul{display:grid;gap:0}
 .ds-footer-label{font-weight:600;margin-bottom:4px}
